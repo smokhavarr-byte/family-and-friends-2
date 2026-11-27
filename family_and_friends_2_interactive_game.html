@@ -1,0 +1,2156 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Family & Friends 2 — Interactive Class League</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Nunito', sans-serif;
+      background: linear-gradient(145deg, #eff6ff 0%, #fefce8 50%, #fdf2f8 100%);
+      min-height: 100vh;
+      overflow-x: hidden;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .btn-3d {
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+      box-shadow: 0 4px 0 rgba(15, 23, 42, 0.18);
+    }
+    .btn-3d:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 rgba(15, 23, 42, 0.18);
+    }
+    .card-pop {
+      animation: popIn 0.26s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.93); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    @keyframes pulseRing {
+      0% { transform: scale(0.96); box-shadow: 0 0 0 0 rgba(14, 165, 233, 0.55); }
+      70% { transform: scale(1); box-shadow: 0 0 0 14px rgba(14, 165, 233, 0); }
+      100% { transform: scale(0.96); box-shadow: 0 0 0 0 rgba(14, 165, 233, 0); }
+    }
+    .audio-pulse {
+      animation: pulseRing 2s infinite;
+    }
+    .confetti-piece {
+      position: fixed;
+      width: 10px;
+      height: 10px;
+      top: -12px;
+      z-index: 9999;
+      pointer-events: none;
+      animation: fall 2s linear forwards;
+    }
+    @keyframes fall {
+      to { transform: translateY(105vh) rotate(720deg); opacity: 0; }
+    }
+  </style>
+</head>
+<body class="text-slate-800 pb-24">
+
+  <!-- Toast Notification -->
+  <div id="toast-box" class="fixed top-4 left-1/2 -translate-x-1/2 z-50 hidden max-w-sm w-11/12 bg-slate-900 text-white px-4 py-3 rounded-2xl shadow-2xl text-center text-xs sm:text-sm font-extrabold card-pop"></div>
+
+  <!-- Player Entry Modal -->
+  <div id="welcome-modal" class="fixed inset-0 z-50 bg-blue-950/80 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border-4 border-amber-400 card-pop text-center">
+      <div class="text-5xl mb-2">🏆🎧</div>
+      <h1 class="text-xl sm:text-2xl font-black text-blue-800 mb-1">Family & Friends 2 League</h1>
+      <p id="welcome-target-hint" class="text-xs text-slate-600 mb-4 font-bold">Enter your name and pick an avatar to join the live Leaderboard!</p>
+
+      <div class="space-y-3 mb-4 text-left">
+        <div>
+          <label class="block text-xs font-extrabold text-slate-700 mb-1">Your Name / Nickname:</label>
+          <input id="player-name-input" type="text" maxlength="24" placeholder="e.g. Emma Taylor" class="w-full px-4 py-3 rounded-2xl border-2 border-blue-200 focus:border-blue-500 focus:outline-none text-sm font-bold bg-blue-50/40" />
+        </div>
+        <div>
+          <label class="block text-xs font-extrabold text-slate-700 mb-1">Class / Group (Optional):</label>
+          <input id="player-class-input" type="text" maxlength="16" placeholder="e.g. Grade 2B" class="w-full px-4 py-2.5 rounded-2xl border-2 border-slate-200 focus:border-blue-500 focus:outline-none text-xs font-bold bg-slate-50" />
+        </div>
+      </div>
+
+      <div class="mb-5">
+        <p class="text-xs font-extrabold text-slate-600 mb-2">Pick Your Avatar:</p>
+        <div id="avatar-picker" class="flex flex-wrap justify-center gap-2">
+          <button type="button" data-avatar="🦁" class="avatar-btn text-2xl p-2 rounded-2xl bg-amber-100 ring-2 ring-amber-500">🦁</button>
+          <button type="button" data-avatar="🦄" class="avatar-btn text-2xl p-2 rounded-2xl bg-slate-100">🦄</button>
+          <button type="button" data-avatar="🐼" class="avatar-btn text-2xl p-2 rounded-2xl bg-slate-100">🐼</button>
+          <button type="button" data-avatar="🦊" class="avatar-btn text-2xl p-2 rounded-2xl bg-slate-100">🦊</button>
+          <button type="button" data-avatar="🐯" class="avatar-btn text-2xl p-2 rounded-2xl bg-slate-100">🐯</button>
+          <button type="button" data-avatar="🐬" class="avatar-btn text-2xl p-2 rounded-2xl bg-slate-100">🐬</button>
+          <button type="button" data-avatar="🚀" class="avatar-btn text-2xl p-2 rounded-2xl bg-slate-100">🚀</button>
+          <button type="button" data-avatar="👑" class="avatar-btn text-2xl p-2 rounded-2xl bg-slate-100">👑</button>
+        </div>
+      </div>
+
+      <button id="start-game-btn" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-black text-base btn-3d">
+        Start & Join Leaderboard 🚀
+      </button>
+    </div>
+  </div>
+
+  <!-- Sticky Competitive HUD Header -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md shadow-sm border-b border-blue-100">
+    <div class="max-w-3xl mx-auto px-3 py-2 flex items-center justify-between gap-2">
+      <button id="edit-profile-btn" class="flex items-center gap-2 bg-blue-50 hover:bg-blue-100 px-2.5 py-1.5 rounded-2xl border border-blue-200 transition">
+        <span id="header-avatar" class="text-2xl">🦁</span>
+        <div class="text-left">
+          <div id="header-name" class="text-xs font-black text-blue-950 leading-tight max-w-[100px] truncate">Player</div>
+          <div id="header-rank-badge" class="text-[10px] text-blue-600 font-extrabold">Rank: —</div>
+        </div>
+      </button>
+
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <div class="bg-orange-100 border border-orange-300 px-2.5 py-1.5 rounded-2xl flex items-center gap-1" title="Correct Answer Streak">
+          <span class="text-base">🔥</span>
+          <div>
+            <div class="text-[9px] text-orange-700 font-bold leading-none">STREAK</div>
+            <div id="header-streak" class="text-xs sm:text-sm font-black text-orange-900 leading-tight">0</div>
+          </div>
+        </div>
+
+        <div class="bg-amber-100 border border-amber-300 px-3 py-1.5 rounded-2xl flex items-center gap-1.5">
+          <span class="text-base">⭐</span>
+          <div>
+            <div class="text-[9px] text-amber-800 font-bold leading-none">SCORE</div>
+            <div id="header-score" class="text-xs sm:text-sm font-black text-amber-950 leading-tight">0</div>
+          </div>
+        </div>
+
+        <button onclick="openLeaderboard()" class="bg-gradient-to-r from-amber-500 to-orange-600 text-white px-3 py-2 rounded-2xl text-xs font-black flex items-center gap-1 btn-3d">
+          <span>🏆</span>
+          <span class="hidden sm:inline">Leaderboard</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-3xl mx-auto px-3 pt-4">
+
+    <!-- VIEW 1: UNIT DIRECTORY -->
+    <section id="view-home" class="app-view space-y-4">
+      <div class="bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 rounded-3xl p-4 text-white shadow-lg flex items-center justify-between gap-3">
+        <div>
+          <div class="text-[11px] font-bold bg-white/20 inline-block px-2.5 py-0.5 rounded-full mb-1">FAMILY & FRIENDS 2 • VOICE LEAGUE</div>
+          <h2 id="motivation-title" class="text-base sm:text-lg font-black">Listen, Spell & Win Stars!</h2>
+          <p id="motivation-sub" class="text-xs text-blue-100 mt-0.5">Every question has voice audio • Extended Pure Listening • 45–60s Audio Stories</p>
+        </div>
+        <button onclick="openLeaderboard()" class="bg-white text-blue-800 px-3.5 py-2.5 rounded-2xl text-xs font-black shrink-0 btn-3d">
+          Rankings 🏆
+        </button>
+      </div>
+
+      <!-- Grand Book Challenge & Extra Daily English Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div class="bg-white rounded-3xl p-4 shadow-sm border-2 border-amber-300 flex flex-col justify-between gap-3">
+          <div class="flex items-start gap-3">
+            <div class="w-12 h-12 rounded-2xl bg-amber-100 text-2xl flex items-center justify-center shrink-0">🗺️</div>
+            <div>
+              <h3 class="font-black text-sm text-slate-800">Grand Book Challenge</h3>
+              <p class="text-[11px] text-slate-500 mt-0.5">All Units Mix (Starter – Unit 12) + Full-Book Hangman + Extended Listening</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="openLesson('grand')" class="flex-1 py-2.5 rounded-2xl bg-amber-500 hover:bg-amber-600 text-white font-black text-xs btn-3d">
+              Play Grand Challenge 🚀
+            </button>
+            <button onclick="copyLessonLink('grand')" class="px-3 py-2.5 rounded-2xl bg-amber-50 text-amber-800 border border-amber-200 text-xs font-extrabold">
+              🔗 Link
+            </button>
+          </div>
+        </div>
+
+        <div class="bg-white rounded-3xl p-4 shadow-sm border-2 border-teal-300 flex flex-col justify-between gap-3">
+          <div class="flex items-start gap-3">
+            <div class="w-12 h-12 rounded-2xl bg-teal-100 text-2xl flex items-center justify-center shrink-0">🎙️</div>
+            <div>
+              <h3 class="font-black text-sm text-slate-800">Extra Daily English & Story</h3>
+              <p class="text-[11px] text-slate-500 mt-0.5">50-Second Audio Story (No Script) + Everyday Expressions & Voice Quiz</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button onclick="openLesson('extra')" class="flex-1 py-2.5 rounded-2xl bg-teal-600 hover:bg-teal-700 text-white font-black text-xs btn-3d">
+              Listen & Play 🎧
+            </button>
+            <button onclick="copyLessonLink('extra')" class="px-3 py-2.5 rounded-2xl bg-teal-50 text-teal-800 border border-teal-200 text-xs font-extrabold">
+              🔗 Link
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between pt-1">
+        <h3 class="text-sm font-black text-slate-700">📚 Units (Starter – Unit 12):</h3>
+        <span class="text-[11px] font-bold text-slate-500">Share direct links per unit 🔗</span>
+      </div>
+      <div id="lessons-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+    </section>
+
+    <!-- VIEW 2: DEDICATED UNIT HUB -->
+    <section id="view-lesson" class="app-view hidden space-y-4">
+      <div class="bg-white rounded-3xl p-4 shadow-sm border border-blue-100 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <button onclick="goHome()" class="px-3 py-2 rounded-2xl bg-slate-100 hover:bg-slate-200 text-xs font-extrabold text-slate-700 flex items-center gap-1">
+            <span>⬅️</span>
+            <span>All Units</span>
+          </button>
+
+          <button onclick="copyCurrentLessonLink()" class="px-3.5 py-2 rounded-2xl bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 text-xs font-black flex items-center gap-1.5">
+            <span>🔗</span>
+            <span>Copy Unit Link</span>
+          </button>
+        </div>
+
+        <div id="lesson-hero-card" class="rounded-2xl p-4 text-white bg-gradient-to-r from-blue-600 to-indigo-600 flex items-center justify-between">
+          <div>
+            <div id="lesson-badge" class="text-[11px] font-bold bg-white/20 inline-block px-2.5 py-0.5 rounded-full mb-1">Unit</div>
+            <h2 id="lesson-title" class="text-lg sm:text-xl font-black">Lesson Title</h2>
+            <p id="lesson-subtitle" class="text-xs text-white/90 mt-0.5">Topic</p>
+          </div>
+          <div class="text-center bg-white/15 px-3 py-2 rounded-2xl shrink-0">
+            <div class="text-[10px] font-bold">MY UNIT SCORE</div>
+            <div id="lesson-my-score" class="text-lg font-black">0 ⭐</div>
+          </div>
+        </div>
+
+        <!-- 4 Activities Inside Each Unit -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 bg-slate-100 p-1.5 rounded-2xl">
+          <button onclick="switchLessonActivity('game')" id="act-tab-game" class="py-2.5 px-2 rounded-xl text-xs font-black bg-white text-blue-700 shadow-sm transition">
+            🎮 Unit Game
+          </button>
+          <button onclick="switchLessonActivity('hangman')" id="act-tab-hangman" class="py-2.5 px-2 rounded-xl text-xs font-black text-slate-600 transition">
+            🔤 Hangman
+          </button>
+          <button onclick="switchLessonActivity('listening')" id="act-tab-listening" class="py-2.5 px-2 rounded-xl text-xs font-black text-slate-600 transition">
+            🎧 Listening (4Q)
+          </button>
+          <button onclick="switchLessonActivity('story')" id="act-tab-story" class="py-2.5 px-2 rounded-xl text-xs font-black text-slate-600 transition">
+            📖 50s Story
+          </button>
+        </div>
+      </div>
+
+      <!-- Activity 1: Unit Quiz Game (Voice on EVERY question) -->
+      <div id="activity-game" class="lesson-activity bg-white rounded-3xl p-5 shadow-md border-2 border-blue-100 card-pop"></div>
+
+      <!-- Activity 2: Spelling & Hangman (Voice on EVERY clue & word) -->
+      <div id="activity-hangman" class="lesson-activity hidden bg-white rounded-3xl p-5 shadow-md border-2 border-rose-200 card-pop"></div>
+
+      <!-- Activity 3: Extended Pure Listening (NO script, 4 passages + 4 questions) -->
+      <div id="activity-listening" class="lesson-activity hidden space-y-4 card-pop"></div>
+
+      <!-- Activity 4: 45-60 Second Out-of-Book Audio Story (NO script, 4 questions) -->
+      <div id="activity-story" class="lesson-activity hidden space-y-4 card-pop"></div>
+    </section>
+
+    <!-- VIEW 3: LIVE LEADERBOARD -->
+    <section id="view-leaderboard" class="app-view hidden space-y-4">
+      <div class="bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 rounded-3xl p-5 text-white shadow-lg">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-xl font-black">🏆 Class Leaderboard</h2>
+            <p class="text-xs text-amber-100 mt-0.5">Live rankings — compete across every unit!</p>
+          </div>
+          <button onclick="goHome()" class="bg-white/20 hover:bg-white/30 px-3 py-2 rounded-2xl text-xs font-black">
+            ⬅️ Back
+          </button>
+        </div>
+
+        <div class="mt-4">
+          <label class="block text-[11px] font-bold text-amber-100 mb-1">Filter Rankings By:</label>
+          <select id="lb-filter-select" onchange="renderLeaderboard()" class="w-full px-3.5 py-2.5 rounded-2xl bg-white text-slate-800 font-black text-xs sm:text-sm focus:outline-none shadow">
+            <option value="total">🌟 Total League Score (All Units Combined)</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="lb-rival-box" class="bg-blue-50 border-2 border-blue-200 rounded-2xl p-3.5 text-center text-xs font-extrabold text-blue-900"></div>
+      <div id="lb-podium" class="grid grid-cols-3 gap-2 items-end pt-2"></div>
+      <div class="bg-white rounded-3xl p-4 shadow-md border border-amber-200 space-y-2" id="lb-list"></div>
+    </section>
+
+  </main>
+
+  <!-- Bottom Navigation -->
+  <nav class="fixed bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur-md border-t border-slate-200 shadow-lg">
+    <div class="max-w-3xl mx-auto grid grid-cols-3 py-1.5 px-2">
+      <button onclick="goHome()" id="bnav-home" class="flex flex-col items-center justify-center py-1 rounded-xl text-blue-600 font-black">
+        <span class="text-xl">📚</span>
+        <span class="text-[11px]">Units</span>
+      </button>
+      <button onclick="openLesson('grand')" id="bnav-grand" class="flex flex-col items-center justify-center py-1 rounded-xl text-slate-500 font-bold">
+        <span class="text-xl">🗺️</span>
+        <span class="text-[11px]">Grand Mix</span>
+      </button>
+      <button onclick="openLeaderboard()" id="bnav-lb" class="flex flex-col items-center justify-center py-1 rounded-xl text-slate-500 font-bold">
+        <span class="text-xl">🏆</span>
+        <span class="text-[11px]">Leaderboard</span>
+      </button>
+    </div>
+  </nav>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, setDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // =========================================================================
+    // 1. FAMILY AND FRIENDS 2 CURRICULUM DATA (Starter – Unit 12)
+    //    - Pure English only (zero Persian)
+    //    - Voice audio reads ONLY the question stem / blanked prompt or clue
+    //      (NEVER speaks the target answer!)
+    //    - Extended pure-listening passages (NO text scripts displayed!)
+    //    - 45–60 second daily English audio story per unit (NO script displayed!)
+    // =========================================================================
+    const LESSONS = [
+      {
+        id: 'starter',
+        param: 'starter',
+        title: 'Starter: Welcome back!',
+        subtitle: 'Family, Numbers 1–20, Colors & Toys (I have / He has)',
+        icon: '👋',
+        color: 'from-sky-500 to-blue-600',
+        quiz: [
+          { q: 'Rosy _____ brown hair. 👧', speak: 'Rosy, blank, brown hair. Choose the missing word.', hint: 'He / She + has', emoji: '👧', options: ['has', 'have', 'are', 'am'], ans: 0 },
+          { q: 'This is my _____, Tim. He is my aunt and uncle’s son. 👦', speak: 'This is my, blank, Tim. He is my aunt and uncle’s son.', hint: 'Family member word', emoji: '👦', options: ['cousin', 'teacher', 'farmer', 'nurse'], ans: 0 },
+          { q: 'Where is Billy? Is he under the bed? 🛏️ (No)', speak: 'Where is Billy? Is he under the bed? Choose the negative short answer.', hint: 'Negative short answer', emoji: '🛏️', options: ["No, he isn't.", 'Yes, they are.', 'No, I don’t.', 'Yes, she can.'], ans: 0 },
+          { q: 'Ten + Eight = _____ 🚗', speak: 'Ten plus eight equals, blank. Choose the right number word.', hint: 'Number 18 in words', emoji: '1️⃣8️⃣', options: ['eighteen', 'eight', 'eighty', 'eleven'], ans: 0 },
+          { q: 'There _____ two bikes in the yard. 🚲🚲', speak: 'There, blank, two bikes in the yard.', hint: 'Plural: There are...', emoji: '🚲', options: ['are', 'is', 'am', 'has'], ans: 0 }
+        ],
+        words: [
+          { word: 'COUSIN', clue: 'Your aunt or uncle’s child', emoji: '👦' },
+          { word: 'EIGHTEEN', clue: 'Number between seventeen and nineteen', emoji: '1️⃣8️⃣' },
+          { word: 'TWENTY', clue: 'Ten plus ten', emoji: '2️⃣0️⃣' },
+          { word: 'GRANDMA', clue: 'Your mom or dad’s mother', emoji: '👵' }
+        ],
+        listening: [
+          {
+            prompt: '1. Listen to Rosy & Tim: What color are Tim’s eyes?',
+            dialogue: [
+              { speaker: 'A', pitch: 1.25, line: "Hello! My name's Rosy. I have brown hair and brown eyes." },
+              { speaker: 'B', pitch: 0.95, line: "Hi everyone! I'm Tim, Rosy's cousin. I have green eyes." }
+            ],
+            options: ['🟢 Green eyes', '🟤 Brown eyes', '🔵 Blue eyes'],
+            ans: 0
+          },
+          {
+            prompt: '2. Listen carefully: How old is Billy, and what is in his room?',
+            dialogue: [
+              { speaker: 'A', pitch: 1.25, line: "I have a little brother. His name's Billy. He's two, and he has curly hair. This is Billy's bedroom. He has lots of teddy bears!" }
+            ],
+            options: ['🎂 2 years old • 🧸 Teddy bears', '🎂 5 years old • 🚂 Trains', '🎂 8 years old • 🚲 Bikes'],
+            ans: 0
+          },
+          {
+            prompt: '3. Listen to the toy count: What color is car number 18?',
+            dialogue: [
+              { speaker: 'A', pitch: 0.95, line: "Let's look at the racing cars! Number twelve is red, number fourteen is yellow, and number eighteen is orange." }
+            ],
+            options: ['🟠 Orange', '🔴 Red', '🟡 Yellow'],
+            ans: 0
+          },
+          {
+            prompt: '4. Listen to the chant: What do we do on Saturday and Sunday?',
+            dialogue: [
+              { speaker: 'A', pitch: 1.2, line: "Monday, Tuesday, Wednesday, jump! Thursday, Friday, down with a bump! Saturday, Sunday, let's say Hi!" }
+            ],
+            options: ['👋 Say "Hi!"', '🦘 Jump up high', '😴 Go to sleep'],
+            ans: 0
+          }
+        ],
+        story: {
+          title: '50s Story: Sunday at Grandma’s House',
+          narration: "Today is Sunday, and Leo is visiting his grandma and his cousin Mia. Leo brings twelve colorful toy cars in a big blue box. Mia has fifteen animal stickers and a shiny green bike in the yard. First, they count the cars together and put the red and yellow cars in a long line on the grass. Next, Mia shows Leo her new purple sun hat and her friendly brown dog. The dog runs around the yard and barks happily. Then Grandma calls them inside for warm milk and chocolate cookies. Leo smiles and says, This is the best Sunday ever! Before going home, Leo gives Mia his favorite orange car to play with next week.",
+          questions: [
+            { prompt: '🎧 How many toy cars does Leo bring in his blue box?', options: ['12 toy cars', '15 toy cars', '20 toy cars'], ans: 0 },
+            { prompt: '🎧 What color is Mia’s bike in the yard?', options: ['🟢 Green', '🔵 Blue', '🟣 Purple'], ans: 0 },
+            { prompt: '🎧 What does Grandma give them inside the house?', options: ['🥛 Milk & 🍪 cookies', '🍎 Apples & 🧃 juice', '🥪 Sandwiches & 🍵 tea'], ans: 0 },
+            { prompt: '🌟 Story Word: What does "shiny" mean?', options: ['✨ Bright and clean', '🌧️ Wet and muddy', '😴 Sleepy'], ans: 0 }
+          ]
+        }
+      },
+      {
+        id: 'u1',
+        param: 'unit1',
+        title: 'Unit 1: Our new things!',
+        subtitle: 'Classroom items & This/That is, These/Those are',
+        icon: '🖥️',
+        color: 'from-indigo-500 to-blue-600',
+        quiz: [
+          { q: '_____ are your new coat hooks over there. 🪝', speak: 'Blank, are your new coat hooks over there.', hint: 'Plural + far away', emoji: '🪝', options: ['Those', 'This', 'That', 'It'], ans: 0 },
+          { q: '_____ is our new board on the wall. 📋', speak: 'Blank, is our new board on the wall.', hint: 'Singular + pointing across the room', emoji: '📋', options: ['That', 'These', 'Those', 'They'], ans: 0 },
+          { q: 'We keep books and the CD player inside the _____. 🗄️', speak: 'We keep books and the CD player inside the, blank.', hint: 'Storage cupboard with doors', emoji: '🗄️', options: ['cabinet', 'playground', 'swimming pool', 'blanket'], ans: 0 },
+          { q: '_____ are my new pencils right here. ✏️✏️', speak: 'Blank, are my new pencils right here.', hint: 'Plural + near', emoji: '✏️', options: ['These', 'This', 'That', 'Is'], ans: 0 },
+          { q: 'There are lots of colorful _____ on the classroom wall. 🖼️', speak: 'There are lots of colorful, blank, on the classroom wall.', hint: 'Big pictures with words', emoji: '🖼️', options: ['posters', 'drawers', 'computers', 'chairs'], ans: 0 }
+        ],
+        words: [
+          { word: 'CABINET', clue: 'Cupboard with doors in the classroom', emoji: '🗄️' },
+          { word: 'COMPUTER', clue: 'Machine with a screen and keyboard', emoji: '🖥️' },
+          { word: 'POSTER', clue: 'Large picture hung on the wall', emoji: '🖼️' },
+          { word: 'DRAWERS', clue: 'Sliding boxes in a desk or chest', emoji: '🗃️' }
+        ],
+        listening: [
+          {
+            prompt: '1. Listen to the teacher & student: What is on the new coat hooks?',
+            dialogue: [
+              { speaker: 'A', pitch: 1.2, line: "Look! These are your new tables and chairs, and those are your new coat hooks." },
+              { speaker: 'B', pitch: 0.95, line: "Wow! They have cute animals on them!" }
+            ],
+            options: ['🦁 Cute animals', '🔢 Numbers 1 to 10', '⭐ Gold stars'],
+            ans: 0
+          },
+          {
+            prompt: '2. Listen to Peter’s school description: Where is his classroom?',
+            dialogue: [
+              { speaker: 'A', pitch: 1.05, line: "My name's Peter. I go to Orange Park School. Our classroom is upstairs. It's very big! I'm in class 3C, and our teacher is Mrs. Cooper." }
+            ],
+            options: ['⬆️ Upstairs', '⬇️ Downstairs', '🌳 Outside in the yard'],
+            ans: 0
+          },
+          {
+            prompt: '3. Listen again: How many girls and boys are in Peter’s class?',
+            dialogue: [
+              { speaker: 'A', pitch: 1.05, line: "In class 3C, there are twelve girls and fourteen boys. We sit at tables, and I sit with my friend Henry." }
+            ],
+            options: ['👧 12 girls & 👦 14 boys', '👧 14 girls & 👦 12 boys', '👧 10 girls & 👦 20 boys'],
+            ans: 0
+          },
+          {
+            prompt: '4. Listen to Kate & Dad: Where is Kate’s pencil case?',
+            dialogue: [
+              { speaker: 'A', pitch: 1.25, line: "Dad, I can't find my pencil case!" },
+              { speaker: 'B', pitch: 0.9, line: "Look under your pillow... No, here it is! It's under your bed." }
+            ],
+            options: ['🛏️ Under her bed', '🛋️ On the sofa', '🗄️ In the cabinet'],
+            ans: 0
+          }
+        ],
+        story: {
+          title: '50s Story: First Morning in Classroom 2B',
+          narration: "On the first morning of September, Maya walks into her new classroom with a big smile. Near the door, there are wooden coat hooks with colorful animal pictures. Maya hangs up her blue backpack and sits at a yellow table next to her friend Noah. On the wall, a bright poster shows planets and stars, and a tall cabinet holds storybooks and a shiny CD player. Their teacher, Miss Bell, writes Welcome to Second Grade on the white board and asks everyone to take out a pencil. Maya looks around the sunny room and feels excited to learn new songs, draw pictures, and make great friends all year long.",
+          questions: [
+            { prompt: '🎧 Where does Maya hang up her blue backpack?', options: ['🪝 On the wooden coat hooks', '🛏️ Under a bed', '🪑 On the teacher’s chair'], ans: 0 },
+            { prompt: '🎧 What is shown on the bright poster on the wall?', options: ['🪐 Planets and stars', '🐘 Zoo animals', '🍎 Fruits and drinks'], ans: 0 },
+            { prompt: '🎧 What does Miss Bell write on the white board?', options: ['Welcome to Second Grade', 'Happy Birthday', 'Let’s go swimming'], ans: 0 },
+            { prompt: '🌟 Story Word: What does "excited" mean?', options: ['🤩 Very happy and eager', '😴 Very sleepy', '🥶 Cold'], ans: 0 }
+          ]
+        }
+      },
+      {
+        id: 'u2',
+        param: 'unit2',
+        title: "Unit 2: They're happy now!",
+        subtitle: "Feelings & We're / They're / Are they...?",
+        icon: '😊',
+        color: 'from-amber-500 to-orange-600',
+        quiz: [
+          { q: 'They want a big glass of water. They are _____. 🥤', speak: 'They want a big glass of water. How do they feel?', hint: 'Need a drink', emoji: '🥤', options: ['thirsty', 'hungry', 'tired', 'cold'], ans: 0 },
+          { q: 'Are they hot? 🥵 (No)', speak: 'Are they hot? Choose the negative short answer.', hint: 'Short negative answer', emoji: '🥵', options: ["No, they aren't.", 'Yes, they are.', "No, he isn't.", "No, we aren't."], ans: 0 },
+          { q: 'She hears a loud noise in the dark. She is _____. 😱', speak: 'She hears a loud noise in the dark. How does she feel?', hint: 'Afraid', emoji: '😱', options: ['scared', 'hungry', 'thirsty', 'hot'], ans: 0 },
+          { q: 'He tries something new without fear. He is _____. 🦸', speak: 'He tries something new without fear. How does he feel?', hint: 'Not scared', emoji: '🦸', options: ['brave', 'sad', 'tired', 'angry'], ans: 0 },
+          { q: '_____ happy now! (We are)', speak: 'Blank, happy now! Choose the short form of We are.', hint: 'Short form of We are', emoji: '😄', options: ["We're", "They're", "She's", "He's"], ans: 0 }
+        ],
+        words: [
+          { word: 'THIRSTY', clue: 'Wanting something to drink', emoji: '🥤' },
+          { word: 'NERVOUS', clue: 'A little worried before a test or climb', emoji: '😬' },
+          { word: 'SCARED', clue: 'Feeling afraid of something', emoji: '😱' },
+          { word: 'BRAVE', clue: 'Strong and ready to face fear', emoji: '🦸' }
+        ],
+        listening: [
+          {
+            prompt: '1. Listen to the park story: Why are the twin babies crying?',
+            dialogue: [
+              { speaker: 'A', pitch: 1.25, line: "Oh no! The twin babies are crying. Are they hot? Are they cold?" },
+              { speaker: 'B', pitch: 1.0, line: "No, they aren't hot or cold. Look, they're hungry! Let's give them some bananas." }
+            ],
+            options: ['🍌 They are hungry', '🥶 They are cold', '😴 They are tired'],
+            ans: 0
+          },
+          {
+            prompt: '2. Listen to the song: What do we do when we are angry?',
+            dialogue: [
+              { speaker: 'A', pitch: 1.15, line: "If you're angry and you know it, stamp your feet! If you're scared and you know it, hug yourself! If you're brave, say I can!" }
+            ],
+            options: ['🦶 Stamp our feet', '🤗 Hug ourselves', '👏 Clap our hands'],
+            ans: 0
+          },
+          {
+            prompt: '3. Listen to the poem: What does the girl do when she is nervous?',
+            dialogue: [
+              { speaker: 'A', pitch: 1.2, line: "When I'm really nervous, I'm brave and carry on. I say, I can do it! Until my fear is gone." }
+            ],
+            options: ['💪 Says "I can do it!"', '😭 Starts to cry', '🏃 Runs home'],
+            ans: 0
+          },
+          {
+            prompt: '4. Listen to the phonics chant: What two pictures does Miss Wish have?',
+            dialogue: [
+              { speaker: 'A', pitch: 1.1, line: "Look at my teacher Miss Wish sitting on a chair. She has a picture of a bath and a picture of a fish." }
+            ],
+            options: ['🛁 A bath & 🐟 a fish', '🪑 A chair & 👟 shoes', '🐈 A cat & 🐕 a dog'],
+            ans: 0
+          }
+        ],
+        story: {
+          title: '50s Story: Being Brave on the High Slide',
+          narration: "One sunny afternoon, Sam walks to the playground to try the tall red slide for the very first time. At the top of the ladder, his stomach feels funny and he feels a little nervous. He looks down and sees his sister Lily waving and smiling from the grass. Sam takes a slow, deep breath, remembers to be brave, and says quietly, I can do it! He sits down, holds his hands together, and slides smoothly all the way to the bottom. When his feet touch the ground, Sam laughs loudly. He is not nervous anymore; he is proud and happy, and he climbs right back up for another turn.",
+          questions: [
+            { prompt: '🎧 How does Sam feel at the top of the tall red slide at first?', options: ['😬 A little nervous', '😡 Very angry', '🥶 Cold'], ans: 0 },
+            { prompt: '🎧 Who is waving and smiling at Sam from the grass?', options: ['👧 His sister Lily', '👨‍🏫 His teacher', '👴 His grandpa'], ans: 0 },
+            { prompt: '🎧 What does Sam do after reaching the bottom?', options: ['😄 Laughs & climbs up again', '😭 Cries & goes home', '😴 Takes a nap'], ans: 0 },
+            { prompt: '🌟 Story Word: What does "proud" mean?', options: ['🏅 Happy about doing well', '🥤 Wanting water', '🍽️ Wanting food'], ans: 0 }
+          ]
+        }
+      },
+      {
+        id: 'u3',
+        param: 'unit3',
+        title: 'Unit 3: I can ride a bike!',
+        subtitle: 'Outdoor activities, can/can’t & behind / in front of / next to / between',
+        icon: '🚲',
+        color: 'from-emerald-500 to-teal-600',
+        quiz: [
+          { q: 'Can he ride a bike? 🚲 (Yes)', speak: 'Can he ride a bike? Choose the positive short answer.', hint: 'Positive short answer with can', emoji: '🚲', options: ['Yes, he can.', "No, he can't.", 'Yes, he does.', 'Yes, she is.'], ans: 0 },
+          { q: 'The ball is _____ the two chairs. 🪑⚽🪑', speak: 'The ball is, blank, the two chairs.', hint: 'In the middle of two objects', emoji: '🪑', options: ['between', 'behind', 'in front of', 'under'], ans: 0 },
+          { q: 'She stands on a board with four small wheels. She can _____. 🛹', speak: 'She stands on a board with four small wheels. What can she do?', hint: 'Outdoor board sport', emoji: '🛹', options: ['skateboard', 'ride a horse', 'play tennis', 'swim'], ans: 0 },
+          { q: 'The cat is hiding _____ the door. 🚪🐈', speak: 'The cat is hiding, blank, the door.', hint: 'At the back of the door', emoji: '🚪', options: ['behind', 'between', 'on', 'in'], ans: 0 },
+          { q: 'I have a racket and a yellow ball. Let’s _____! 🎾', speak: 'I have a racket and a yellow ball. What sport can we play?', hint: 'Sport with a net and rackets', emoji: '🎾', options: ['play tennis', 'play soccer', 'skate', 'ride a bike'], ans: 0 }
+        ],
+        words: [
+          { word: 'SKATEBOARD', clue: 'Board with four wheels you ride standing up', emoji: '🛹' },
+          { word: 'BETWEEN', clue: 'In the space separating two things', emoji: '↔️' },
+          { word: 'BEHIND', clue: 'At the back of something', emoji: '🚪' },
+          { word: 'TENNIS', clue: 'Sport played with rackets and a ball', emoji: '🎾' }
+        ],
+        listening: [
+          {
+            prompt: '1. Listen to Tim & Grandpa: What can Tim do at the start?',
+            dialogue: [
+              { speaker: 'A', pitch: 1.2, line: "I can skate, I can swim, and I can skateboard. But I can't ride a bike. Can you teach me, Grandpa?" },
+              { speaker: 'B', pitch: 0.9, line: "Yes! Be brave, Tim. I'm right here behind you." }
+            ],
+            options: ['⛸️ Skate, 🏊 swim & 🛹 skateboard', '🐴 Ride a horse & 🎾 play tennis', '🚗 Drive a car'],
+            ans: 0
+          },
+          {
+            prompt: '2. Listen to the song: Where is the teddy bear hiding?',
+            dialogue: [
+              { speaker: 'A', pitch: 1.15, line: "Look behind the bedroom door. Not there! Look in front of the sofa. Not there! Look next to the big toy box. Oh yes, he's hiding there!" }
+            ],
+            options: ['🧸 Next to the big toy box', '🚪 Behind the door', '🛋️ In front of the sofa'],
+            ans: 0
+          },
+          {
+            prompt: '3. Listen to the outdoor toys web page: Which toy has four wheels on each skate?',
+            dialogue: [
+              { speaker: 'A', pitch: 1.0, line: "This bike has big wheels for grass or sand. This scooter has two small wheels. And these blue skates have four wheels on each skate!" }
+            ],
+            options: ['⛸️ The blue skates', '🚲 The mountain bike', '🛴 The scooter'],
+            ans: 0
+          },
+          {
+            prompt: '4. Listen to the balcony scene: Where is the skateboard?',
+            dialogue: [
+              { speaker: 'A', pitch: 1.2, line: "Where's the skateboard? — It's in front of the yellow table. And the bike is behind the table." }
+            ],
+            options: ['🛹 In front of the table', '🚲 Behind the table', '🪑 Between the chairs'],
+            ans: 0
+          }
+        ],
+        story: {
+          title: '50s Story: Ella’s Saturday Skating Practice',
+          narration: "On Saturday morning, Ella puts on her pink helmet and her new roller skates and goes to the wide park path. At first, she holds her older brother’s hand because the wheels roll very fast on the smooth ground. After ten minutes of careful practice, Ella lets go and skates smoothly all by herself past the tall green trees. Near a wooden bench, a little brown puppy sits quietly next to a green skateboard. Ella waves to her brother and tries a gentle turn around a bright orange cone. She feels super proud because practicing every weekend helps her learn new sports.",
+          questions: [
+            { prompt: '🎧 What color is Ella’s helmet?', options: ['🩷 Pink', '🔵 Blue', '🟡 Yellow'], ans: 0 },
+            { prompt: '🎧 Who helps Ella at the start of her skating practice?', options: ['👦 Her older brother', '👵 Her grandma', '👩‍🏫 Her teacher'], ans: 0 },
+            { prompt: '🎧 Where is the little brown puppy sitting?', options: ['🛹 Next to a green skateboard', '🌳 Up in a tree', '🏊 In a pool'], ans: 0 },
+            { prompt: '🌟 Story Word: What does "smooth" mean?', options: ['✨ Flat and even without bumps', '🪨 Rocky and rough', '❄️ Covered in ice'], ans: 0 }
+          ]
+        }
+      },
+      {
+        id: 'u4',
+        param: 'unit4',
+        title: 'Unit 4: Do you have a milkshake?',
+        subtitle: 'Food, Numbers 20–100 & Do/Does ... have...?',
+        icon: '🥤',
+        color: 'from-rose-500 to-pink-600',
+        quiz: [
+          { q: '_____ he have a sandwich? 🥪 (No)', speak: 'Blank, he have a sandwich? Choose the question word and negative short answer.', hint: 'Question & answer for he', emoji: '🥪', options: ["Does / No, he doesn't.", "Do / No, I don't.", "Is / No, he isn't.", "Can / No, he can't."], ans: 0 },
+          { q: 'Ten, twenty, thirty, _____, fifty! 🔢', speak: 'Ten, twenty, thirty, blank, fifty! Which number is missing?', hint: 'Number 40 in words', emoji: '4️⃣0️⃣', options: ['forty', 'fourteen', 'four', 'fifty'], ans: 0 },
+          { q: 'A cold sweet drink made with milk and bananas: _____ 🍌🥤', speak: 'What do you call a cold sweet drink made with milk and bananas?', hint: 'Delicious cold drink', emoji: '🥤', options: ['milkshake', 'salad', 'fries', 'pizza'], ans: 0 },
+          { q: 'Do you have chicken? 🍗 (Yes)', speak: 'Do you have chicken? Choose the positive short answer.', hint: 'Positive short answer with Do', emoji: '🍗', options: ['Yes, I do.', 'Yes, I am.', 'Yes, he does.', 'Yes, it is.'], ans: 0 },
+          { q: 'Green vegetables in a bowl: _____ 🥗', speak: 'What do you call green vegetables served in a bowl?', hint: 'Healthy lunch food', emoji: '🥗', options: ['salad', 'cheese', 'bread', 'grapes'], ans: 0 }
+        ],
+        words: [
+          { word: 'MILKSHAKE', clue: 'Cold creamy drink made with milk', emoji: '🥤' },
+          { word: 'CHICKEN', clue: 'Popular meat served with fries or salad', emoji: '🍗' },
+          { word: 'HUNDRED', clue: 'Number 100 after ninety', emoji: '💯' },
+          { word: 'FRISBEE', clue: 'Round flying disc tossed on the grass', emoji: '🥏' }
+        ],
+        listening: [
+          {
+            prompt: '1. Listen to the picnic story: Who takes Billy’s sandwich and salad?',
+            dialogue: [
+              { speaker: 'A', pitch: 1.25, line: "Here is your sandwich and salad, Billy. Do you like the food?" },
+              { speaker: 'B', pitch: 0.95, line: "Well, those hungry birds like the food! They're eating it!" }
+            ],
+            options: ['🐦 Hungry birds', '🐕 A big dog', '🐈 A black cat'],
+            ans: 0
+          },
+          {
+            prompt: '2. Listen to the pizza shop dialogue: What kind of pizza does the boy order?',
+            dialogue: [
+              { speaker: 'A', pitch: 0.9, line: "Sorry, it's late. We don't have tomatoes or chicken, but we have lots of bananas." },
+              { speaker: 'B', pitch: 1.2, line: "Oh good! One banana milkshake and one banana pizza, please!" }
+            ],
+            options: ['🍌🍕 A banana pizza', '🍗🍕 A chicken pizza', '🍅🍕 A tomato pizza'],
+            ans: 0
+          },
+          {
+            prompt: '3. Listen to the fruit shop check: Which fruits do they have?',
+            dialogue: [
+              { speaker: 'A', pitch: 1.15, line: "Do you have apples and grapes? — Yes, we do. Do you have bananas? — No, we don't." }
+            ],
+            options: ['🍎 Apples & 🍇 grapes', '🍌 Bananas & 🍐 pears', '🍊 Oranges & 🍒 cherries'],
+            ans: 0
+          },
+          {
+            prompt: '4. Listen to the chant: What is in the glass?',
+            dialogue: [
+              { speaker: 'A', pitch: 1.1, line: "There are grapes and bread, and juice in a glass. Friends together in the green, green grass!" }
+            ],
+            options: ['🧃 Juice', '🥛 Milk', '☕ Hot chocolate'],
+            ans: 0
+          }
+        ],
+        story: {
+          title: '50s Story: Backyard Picnic at Noon',
+          narration: "At twelve o’clock, Liam and his sister Chloe pack a big wicker basket for a sunny picnic in the backyard. Liam has a cheese sandwich, sweet green grapes, and a cold bottle of water. Chloe asks if they have warm fries, and Liam smiles and says no, they have crispy green salad and fresh brown bread instead. While they sit on a checkered blanket, a tiny green frog hops across the grass near their shoes. After eating lunch, they count by tens up to one hundred together and toss a red frisbee back and forth. Chloe laughs and says eating outside makes lunchtime the best part of the day.",
+          questions: [
+            { prompt: '🎧 What kind of sandwich does Liam have?', options: ['🧀 A cheese sandwich', '🍗 A chicken sandwich', '🐟 A fish sandwich'], ans: 0 },
+            { prompt: '🎧 What little animal hops across the grass near their shoes?', options: ['🐸 A tiny green frog', '🐇 A white rabbit', '🐢 A slow turtle'], ans: 0 },
+            { prompt: '🎧 What number do they count up to by tens after lunch?', options: ['💯 One hundred', '5️⃣0️⃣ Fifty', '3️⃣0️⃣ Thirty'], ans: 0 },
+            { prompt: '🌟 Story Word: What does "crispy" mean?', options: ['🥬 Fresh, firm, and crunchy', '💧 Wet and soft', '🔥 Burned'], ans: 0 }
+          ]
+        }
+      },
+      {
+        id: 'u5',
+        param: 'unit5',
+        title: 'Unit 5: We have English!',
+        subtitle: 'School subjects & rooms, What/When do we have...? & our/their',
+        icon: '🎨',
+        color: 'from-violet-500 to-purple-600',
+        quiz: [
+          { q: '_____ do we have P.E.? — We have P.E. on Thursday. 📅', speak: 'Blank, do we have P.E.? We have P.E. on Thursday.', hint: 'Question word for day or time', emoji: '📅', options: ['When', 'Where', 'Who', 'What color'], ans: 0 },
+          { q: 'We paint and draw pictures in the _____. 🎨', speak: 'Where at school do we paint and draw pictures?', hint: 'Special room for painting', emoji: '🎨', options: ['art room', 'computer room', 'school yard', 'gym'], ans: 0 },
+          { q: 'These are _____ P.E. bags. (belonging to us) 🎒', speak: 'These are, blank, P.E. bags. Choose the word meaning belonging to us.', hint: 'our or their?', emoji: '🎒', options: ['our', 'their', 'he', 'she'], ans: 0 },
+          { q: 'We run, jump, and play sports inside the _____. 🏀', speak: 'Where at school do we run, jump, and play indoor sports?', hint: 'Indoor sports hall', emoji: '🏀', options: ['gym', 'art room', 'cabinet', 'kitchen'], ans: 0 },
+          { q: '_____ do we have on Monday? — We have English and math. 📚', speak: 'Blank, do we have on Monday? We have English and math.', hint: 'Question word for subjects', emoji: '📚', options: ['What', 'When', 'Where', 'How old'], ans: 0 }
+        ],
+        words: [
+          { word: 'SCIENCE', clue: 'Subject about plants, animals, and how things work', emoji: '🔬' },
+          { word: 'HEADPHONES', clue: 'Worn over your ears in the computer room', emoji: '🎧' },
+          { word: 'CRAYON', clue: 'Colored wax stick used for drawing', emoji: '🖍️' },
+          { word: 'ENGLISH', clue: 'Language subject we are practicing right now!', emoji: '🔤' }
+        ],
+        listening: [
+          {
+            prompt: '1. Listen to Tim & Rosy: Why can’t Tim play soccer at first?',
+            dialogue: [
+              { speaker: 'A', pitch: 0.95, line: "Oh no! This is Rosy's P.E. bag! I can't play soccer now." },
+              { speaker: 'B', pitch: 1.2, line: "Don't worry, Tim! You can wear their extra clothes." }
+            ],
+            options: ['🎒 He has Rosy’s bag by mistake', '🌧️ It is raining outside', '🤕 His leg hurts'],
+            ans: 0
+          },
+          {
+            prompt: '2. Listen to the school song: What do students do in the computer room?',
+            dialogue: [
+              { speaker: 'A', pitch: 1.15, line: "In the computer room we look and hear. We put the headphones on our ears!" }
+            ],
+            options: ['🎧 Put headphones on their ears', '🖌️ Paint pictures on the walls', '⚽ Kick a soccer ball'],
+            ans: 0
+          },
+          {
+            prompt: '3. Listen to the reading passage: Which days do students visit the computer room?',
+            dialogue: [
+              { speaker: 'A', pitch: 1.0, line: "We have twelve computers in our big computer room. The children come every Tuesday and Thursday to read, write, and draw." }
+            ],
+            options: ['📅 Tuesday & Thursday', '📅 Monday & Friday', '📅 Saturday & Sunday'],
+            ans: 0
+          },
+          {
+            prompt: '4. Listen to the phonics chant: What does the speaker draw with?',
+            dialogue: [
+              { speaker: 'A', pitch: 1.15, line: "A train and a truck, a crab and a drum. I draw with my crayons, and I have fun!" }
+            ],
+            options: ['🖍️ Crayons', '🖊️ Pens', '🖌️ Brushes'],
+            ans: 0
+          }
+        ],
+        story: {
+          title: '50s Story: Tuesday at Oakwood School',
+          narration: "At Oakwood School, Tuesday is Noah’s favorite day of the whole week. In the morning, his class has math with fun number puzzles, followed by English stories and lively songs. After morning break, everyone walks quietly down the hall to the computer room. Noah puts on his soft blue headphones and practices listening and typing new words. In the afternoon, the students move to the sunny art room and draw tall green trees, red trucks, and colorful crabs with wax crayons. Noah hangs his best picture on the display board and tells his mom all about his creative day after school.",
+          questions: [
+            { prompt: '🎧 What subject does Noah have first on Tuesday morning?', options: ['➗ Math', '🔬 Science', '🏃 P.E.'], ans: 0 },
+            { prompt: '🎧 What color are Noah’s headphones in the computer room?', options: ['🔵 Blue', '🔴 Red', '🟡 Yellow'], ans: 0 },
+            { prompt: '🎧 What three things does Noah draw in the art room?', options: ['🌳 Trees, 🚚 trucks & 🦀 crabs', '🦁 Lions, 🐯 tigers & 🐻 bears', '🍎 Apples, 🍌 bananas & 🍐 pears'], ans: 0 },
+            { prompt: '🌟 Story Word: What does "lively" mean?', options: ['🎶 Full of energy and fun', '🤫 Very quiet and slow', '😢 Sad'], ans: 0 }
+          ]
+        }
+      },
+      {
+        id: 'u6',
+        param: 'unit6',
+        title: "Unit 6: Let's play after school!",
+        subtitle: 'After-school activities & I visit / I don’t have...',
+        icon: '🏊',
+        color: 'from-cyan-500 to-teal-600',
+        quiz: [
+          { q: 'I _____ my grandma every Tuesday. 👵', speak: 'I, blank, my grandma every Tuesday. Choose the missing verb.', hint: 'Go to see someone', emoji: '👵', options: ['visit', 'watch', 'listen', 'write'], ans: 0 },
+          { q: 'I _____ have a music lesson today. 🎹 (Negative)', speak: 'I, blank, have a music lesson today. Choose the negative word.', hint: 'Negative with I', emoji: '🎹', options: ["don't", "doesn't", "isn't", "aren't"], ans: 0 },
+          { q: 'After school, I _____ my homework at my desk. 📝', speak: 'After school, I, blank, my homework at my desk.', hint: 'do / go / watch?', emoji: '📝', options: ['do', 'go', 'listen', 'visit'], ans: 0 },
+          { q: 'We _____ swimming every Thursday at the pool. 🏊', speak: 'We, blank, swimming every Thursday at the pool.', hint: 'go + swimming', emoji: '🏊', options: ['go', 'do', 'help', 'read'], ans: 0 },
+          { q: 'I _____ to music with my headphones. 🎵', speak: 'I, blank, to music with my headphones.', hint: 'listen + to', emoji: '🎵', options: ['listen', 'watch', 'write', 'play'], ans: 0 }
+        ],
+        words: [
+          { word: 'HOMEWORK', clue: 'School work you complete at home', emoji: '📝' },
+          { word: 'SWIMMING', clue: 'Water sport in a pool', emoji: '🏊' },
+          { word: 'BLANKET', clue: 'Soft warm cover on a bed', emoji: '🛏️' },
+          { word: 'FLOWER', clue: 'Colorful plant growing in a garden', emoji: '🌸' }
+        ],
+        listening: [
+          {
+            prompt: '1. Listen to the girls talking: Why can’t Alice play on Monday or Tuesday?',
+            dialogue: [
+              { speaker: 'A', pitch: 1.25, line: "Can you play after school on Monday? — Sorry, I have a music lesson. — Tuesday? — I visit my grandma every Tuesday." }
+            ],
+            options: ['🎹 Music lesson & 👵 visits grandma', '🏊 Goes swimming & 📺 watches TV', '📝 Does homework & 🛒 shops'],
+            ans: 0
+          },
+          {
+            prompt: '2. Listen to Max & Julia: What does Julia do after school?',
+            dialogue: [
+              { speaker: 'A', pitch: 0.95, line: "Max plays soccer in the park and watches TV. Julia loves art—she draws, paints pictures, and writes stories!" }
+            ],
+            options: ['🎨 Draws, paints & writes stories', '⚽ Plays soccer & watches TV', '🏊 Goes swimming'],
+            ans: 0
+          },
+          {
+            prompt: '3. Listen to Sara’s schedule: When does Sara skate in the park?',
+            dialogue: [
+              { speaker: 'A', pitch: 1.2, line: "Sara goes swimming every Monday, plays tennis every Tuesday, and skates in the park with her sister every Thursday." }
+            ],
+            options: ['📅 Every Thursday', '📅 Every Monday', '📅 Every Sunday'],
+            ans: 0
+          },
+          {
+            prompt: '4. Listen to the chant: Where is the pretty flower?',
+            dialogue: [
+              { speaker: 'A', pitch: 1.15, line: "Plums on a plate, blue plums, black plums. A blanket on a bed, and there's a pretty flower on the blanket on the bed!" }
+            ],
+            options: ['🛏️ On the blanket on the bed', '🍽️ On the plate', '🪟 Near the window'],
+            ans: 0
+          }
+        ],
+        story: {
+          title: '50s Story: Hannah’s Busy Afternoon',
+          narration: "As soon as the school bell rings at three o’clock, Hannah packs her bag and walks happily home. First, she sits at her wooden desk and finishes her math and spelling homework so her evening is free. On Wednesdays, she helps her mom set the dinner table and water the blue flowers by the sunny window. Next, Hannah reads an exciting adventure book and writes a short email to her cousin in another city. Before dinner, she runs outside and plays catch with her friends in the yard until her dad calls everyone inside.",
+          questions: [
+            { prompt: '🎧 What does Hannah do first when she gets home at three o’clock?', options: ['📝 Finishes her homework', '📺 Watches TV', '🛏️ Goes to bed'], ans: 0 },
+            { prompt: '🎧 What color are the flowers by the sunny window?', options: ['🔵 Blue', '🔴 Red', '🟡 Yellow'], ans: 0 },
+            { prompt: '🎧 Who does Hannah write a short email to?', options: ['👦 Her cousin', '👩‍🏫 Her teacher', '👮 A police officer'], ans: 0 },
+            { prompt: '🌟 Story Word: What does "exciting" mean?', options: ['⚡ Very interesting and fun', '🥱 Boring', '🥶 Cold'], ans: 0 }
+          ]
+        }
+      },
+      {
+        id: 'u7',
+        param: 'unit7',
+        title: "Unit 7: Let's buy presents!",
+        subtitle: 'Special days & What does he/she like? He likes / doesn’t like',
+        icon: '🎁',
+        color: 'from-pink-500 to-rose-600',
+        quiz: [
+          { q: 'What _____ he like? — He likes chocolate. 🍫', speak: 'What, blank, he like? He likes chocolate.', hint: 'Question word with he/she', emoji: '🍫', options: ['does', 'do', 'is', 'are'], ans: 0 },
+          { q: 'Billy _____ like balloons. He is scared of them! 🎈', speak: 'Billy, blank, like balloons. He is scared of them.', hint: 'Negative for he/she', emoji: '🎈', options: ["doesn't", "don't", "isn't", "can't"], ans: 0 },
+          { q: 'She _____ pastries and birthday cake! 🧁🎂', speak: 'She, blank, pastries and birthday cake!', hint: 'Add -s with She', emoji: '🎂', options: ['likes', 'like', 'liking', 'are'], ans: 0 },
+          { q: 'We write "Happy Birthday!" inside a _____. 💌', speak: 'We write Happy Birthday inside a, blank.', hint: 'Folded paper greeting', emoji: '💌', options: ['card', 'tie', 'cloud', 'clock'], ans: 0 },
+          { q: 'People who live in the house next to yours: _____ 🏘️', speak: 'What do you call people who live in the house next to yours?', hint: 'Friendly people next door', emoji: '🏘️', options: ['neighbors', 'pilots', 'zookeepers', 'cooks'], ans: 0 }
+        ],
+        words: [
+          { word: 'CHOCOLATE', clue: 'Sweet brown candy or cake flavor', emoji: '🍫' },
+          { word: 'PASTRIES', clue: 'Sweet baked treats from a bakery', emoji: '🥐' },
+          { word: 'BALLOON', clue: 'Colorful rubber bag filled with air', emoji: '🎈' },
+          { word: 'SLIPPERS', clue: 'Soft comfortable indoor shoes', emoji: '🩴' }
+        ],
+        listening: [
+          {
+            prompt: '1. Listen to Billy’s birthday story: How old is Billy turning?',
+            dialogue: [
+              { speaker: 'A', pitch: 1.2, line: "It's Billy's birthday tomorrow! He likes trains, cars, and candy, but no balloons." },
+              { speaker: 'B', pitch: 1.35, line: "Thank you for my presents! I'm three now!" }
+            ],
+            options: ['3️⃣ Three', '5️⃣ Five', '7️⃣ Seven'],
+            ans: 0
+          },
+          {
+            prompt: '2. Listen to the song about Mr. and Mrs. Guss: What can we buy for Mr. Guss?',
+            dialogue: [
+              { speaker: 'A', pitch: 1.0, line: "Our neighbors Mr. and Mrs. Guss are very kind. He likes candy, he likes nuts, or let's buy a tie!" }
+            ],
+            options: ['👔 Candy, nuts, or a tie', '🎈 Balloons & toys', '👟 Boots & jeans'],
+            ans: 0
+          },
+          {
+            prompt: '3. Listen to the card instructions: What do you draw inside the opened card?',
+            dialogue: [
+              { speaker: 'A', pitch: 1.15, line: "Draw a picture on the front of the card. Now open the card and draw a picture of you with a big smile!" }
+            ],
+            options: ['😊 A picture of you smiling', '🐘 An elephant', '🚗 A red car'],
+            ans: 0
+          },
+          {
+            prompt: '4. Listen to the shopping dialogue: How much are the four apples?',
+            dialogue: [
+              { speaker: 'A', pitch: 1.2, line: "I want four apples, please. How much is it?" },
+              { speaker: 'B', pitch: 0.95, line: "Two dollars, please. — Here you are!" }
+            ],
+            options: ['💵 Two dollars', '💵 Five dollars', '💵 Ten dollars'],
+            ans: 0
+          }
+        ],
+        story: {
+          title: '50s Story: A Birthday Surprise for Grandma',
+          narration: "Tomorrow is Grandma’s birthday, so Leo and his dad walk to the corner bakery to choose a special surprise present. Leo knows Grandma loves drinking hot tea and eating sweet fruit pastries, so they buy a neat box of lemon pastries and a colorful birthday card. At home, Leo uses glue, crayons, and shiny paper stars to decorate the front of the card and writes a loving message inside. In the evening, they wrap the box with a bright red ribbon and hide it carefully in a kitchen cabinet. Leo can hardly wait until morning to see Grandma smile.",
+          questions: [
+            { prompt: '🎧 Where do Leo and his dad go to buy Grandma’s treat?', options: ['🥐 The corner bakery', '✈️ The airport', '🏊 The swimming pool'], ans: 0 },
+            { prompt: '🎧 What flavor are the pastries they buy?', options: ['🍋 Lemon pastries', '🍓 Strawberry pastries', '🍫 Chocolate pastries'], ans: 0 },
+            { prompt: '🎧 What color ribbon do they use to wrap the box?', options: ['🔴 Red ribbon', '🔵 Blue ribbon', '🟢 Green ribbon'], ans: 0 },
+            { prompt: '🌟 Story Word: What does "neatly" mean?', options: ['✨ Cleanly and carefully', '🌪️ Messily', '🔊 Loudly'], ans: 0 }
+          ]
+        }
+      },
+      {
+        id: 'u8',
+        param: 'unit8',
+        title: 'Unit 8: What time is it?',
+        subtitle: 'Everyday activities, Times of the day & He... at ... o’clock',
+        icon: '⏰',
+        color: 'from-amber-500 to-yellow-600',
+        quiz: [
+          { q: 'He _____ up at six o’clock in the morning. ⏰', speak: 'He, blank, up at six o clock in the morning.', hint: 'Add -s for He', emoji: '⏰', options: ['gets', 'get', 'getting', 'go'], ans: 0 },
+          { q: 'She _____ to bed at nine o’clock at night. 🛏️', speak: 'She, blank, to bed at nine o clock at night.', hint: 'go -> goes', emoji: '🛏️', options: ['goes', 'go', 'going', 'have'], ans: 0 },
+          { q: 'We eat our evening meal: _____ 🍽️', speak: 'Which daily activity means eating our evening meal?', hint: 'Meal at night/evening', emoji: '🍽️', options: ['have dinner', 'have breakfast', 'get up', 'go to school'], ans: 0 },
+          { q: 'What time is it? 🕖 (7:00)', speak: 'Look at the clock showing seven zero zero. What time is it?', hint: '7:00', emoji: '🕖', options: ["It's seven o'clock.", "It's sunny.", "I'm seven.", "Yes, it is."], ans: 0 },
+          { q: 'We say goodnight and sleep _____ night. 🌙', speak: 'We say goodnight and sleep, blank, night.', hint: 'in the morning / at night', emoji: '🌙', options: ['at', 'in', 'on', 'under'], ans: 0 }
+        ],
+        words: [
+          { word: 'BREAKFAST', clue: 'First meal you eat in the morning', emoji: '🥣' },
+          { word: 'AFTERNOON', clue: 'Time of day after lunch and before evening', emoji: '🌤️' },
+          { word: 'MORNING', clue: 'Early part of the day when the sun rises', emoji: '🌅' },
+          { word: 'STAIRS', clue: 'Steps you climb up or down inside a building', emoji: '🪜' }
+        ],
+        listening: [
+          {
+            prompt: '1. Listen to the girls talking: Why is the dad sleeping in the morning?',
+            dialogue: [
+              { speaker: 'A', pitch: 1.2, line: "Sorry, we can't play loud music. My dad's asleep! He's a doctor and he works at night." },
+              { speaker: 'B', pitch: 1.0, line: "He goes to bed at eleven o'clock in the morning and gets up at seven o'clock." }
+            ],
+            options: ['🩺 He is a doctor who works at night', '✈️ He is a pilot', '🧑‍🌾 He is a farmer'],
+            ans: 0
+          },
+          {
+            prompt: '2. Listen to Sadie’s day: What does Sadie eat for breakfast?',
+            dialogue: [
+              { speaker: 'A', pitch: 1.15, line: "In the morning, I get up at seven o'clock. I have breakfast—cereal, bread, and milk—and then I go to school at eight o'clock." }
+            ],
+            options: ['🥣 Cereal, bread & milk', '🍕 Pizza & fries', '🍗 Chicken & rice'],
+            ans: 0
+          },
+          {
+            prompt: '3. Listen to Sadie’s mom’s day: When does Sadie’s mom see her?',
+            dialogue: [
+              { speaker: 'A', pitch: 1.15, line: "My mom is a doctor. She starts work at six o'clock, so I see her in the afternoon and the evening." }
+            ],
+            options: ['🌤️ In the afternoon & evening', '🌅 Only at six in the morning', '🌙 Only at midnight'],
+            ans: 0
+          },
+          {
+            prompt: '4. Listen to the phonics chant: Where is the snake?',
+            dialogue: [
+              { speaker: 'A', pitch: 1.1, line: "Look at the snake in the snow, a snake with a smile! Look at the stars in the sky. It's time for bed, snake!" }
+            ],
+            options: ['❄️ In the snow', '🌊 In the sea', '🌳 In a tree'],
+            ans: 0
+          }
+        ],
+        story: {
+          title: '50s Story: Mia’s Weekday Routine',
+          narration: "Every weekday, Mia wakes up at seven o’clock when the bright morning sun shines through her bedroom curtains. She washes her face, brushes her teeth, and gets dressed in her school clothes. At half past seven, she eats warm toast, eggs, and fruit with her family in the kitchen. At eight o’clock, Mia walks to school with her best friend and studies math, English, and science. In the afternoon, she comes home, eats a crunchy apple, and finishes her homework before dinner at six o’clock. At nine o’clock at night, Mia reads two pages of her storybook and goes happily to sleep.",
+          questions: [
+            { prompt: '🎧 What time does Mia wake up every weekday?', options: ['🕖 Seven o’clock', '🕗 Eight o’clock', '🕘 Nine o’clock'], ans: 0 },
+            { prompt: '🎧 What does Mia eat for breakfast at half past seven?', options: ['🍞 Toast, 🥚 eggs & fruit', '🍲 Soup & rice', '🎂 Birthday cake'], ans: 0 },
+            { prompt: '🎧 What does Mia do at nine o’clock at night?', options: ['📖 Reads two pages & goes to sleep', '🚲 Rides her bike', '🏊 Goes swimming'], ans: 0 },
+            { prompt: '🌟 Story Word: What does "weekday" mean?', options: ['📅 Monday through Friday', '🎉 Only Sunday', '🎄 A holiday'], ans: 0 }
+          ]
+        }
+      },
+      {
+        id: 'u9',
+        param: 'unit9',
+        title: 'Unit 9: Where does she work?',
+        subtitle: 'Places & Where does he/she work? He works in a...',
+        icon: '🏥',
+        color: 'from-red-500 to-rose-600',
+        quiz: [
+          { q: '_____ does he work? — He works in a fire station. 🚒', speak: 'Blank, does he work? He works in a fire station.', hint: 'Question word for places', emoji: '🚒', options: ['Where', 'When', 'What', 'Who'], ans: 0 },
+          { q: 'Doctors and nurses work in a _____. 🏥', speak: 'Where do doctors and nurses work?', hint: 'Place for sick people', emoji: '🏥', options: ['hospital', 'supermarket', 'garage', 'bank'], ans: 0 },
+          { q: 'Does she work in an airport? ✈️ (Yes)', speak: 'Does she work in an airport? Choose the positive short answer.', hint: 'Positive short answer with Does', emoji: '✈️', options: ['Yes, she does.', 'Yes, he does.', 'Yes, she is.', 'Yes, I do.'], ans: 0 },
+          { q: 'You can see lions, giraffes, and elephants at the _____. 🦁', speak: 'Where can you see lions, giraffes, and elephants?', hint: 'Animal park', emoji: '🦁', options: ['zoo', 'bank', 'station', 'school'], ans: 0 },
+          { q: 'People buy food, fruit, and drinks at the _____. 🛒', speak: 'Where do people buy food, fruit, and drinks?', hint: 'Big food store', emoji: '🛒', options: ['supermarket', 'fire station', 'police station', 'airport'], ans: 0 }
+        ],
+        words: [
+          { word: 'HOSPITAL', clue: 'Building where doctors and nurses help sick people', emoji: '🏥' },
+          { word: 'AIRPORT', clue: 'Place where airplanes arrive and depart', emoji: '✈️' },
+          { word: 'SUPERMARKET', clue: 'Large shop for groceries and food', emoji: '🛒' },
+          { word: 'STATION', clue: 'Place where trains or police officers are', emoji: '🚉' }
+        ],
+        listening: [
+          {
+            prompt: '1. Listen to the boys talking: Where does the boy’s mom work?',
+            dialogue: [
+              { speaker: 'A', pitch: 0.95, line: "My dad's a police officer. He works in a police station." },
+              { speaker: 'B', pitch: 1.2, line: "And my mom works in a cake store! Have a cake, boys!" }
+            ],
+            options: ['🎂 In a cake store', '🏥 In a hospital', '🏦 In a bank'],
+            ans: 0
+          },
+          {
+            prompt: '2. Listen to the interview with Molly: What are Molly’s favorite animals at the zoo?',
+            dialogue: [
+              { speaker: 'A', pitch: 1.15, line: "Molly works at a zoo and looks after elephants, giraffes, lions, and tigers. She says, My favorite animals are the elephants. We have six elephants!" }
+            ],
+            options: ['🐘 Elephants', '🦁 Lions', '🦒 Giraffes'],
+            ans: 0
+          },
+          {
+            prompt: '3. Listen to Peter’s zoo interview: What can Fred the parrot do?',
+            dialogue: [
+              { speaker: 'A', pitch: 1.0, line: "Peter looks after thirty-two monkeys and four parrots. His favorite parrot is blue and green, his name is Fred, and Fred can talk!" }
+            ],
+            options: ['🗣️ Fred can talk!', '✍️ Fred can write!', '📖 Fred can read!'],
+            ans: 0
+          },
+          {
+            prompt: '4. Listen to the phonics chant: What do you see when you open the gate?',
+            dialogue: [
+              { speaker: 'A', pitch: 1.15, line: "Open the gate, see the lake! A smile on your face, here is a cake!" }
+            ],
+            options: ['🏞️ A lake', '✈️ A plane', '🚂 A train'],
+            ans: 0
+          }
+        ],
+        story: {
+          title: '50s Story: Exploring Town on Saturday',
+          narration: "On a bright Saturday morning, David walks around town with his mom and dad. First, they stop at the bank and then visit the big supermarket to buy fresh apples, milk, and warm bread. Next, they walk past the busy hospital and the red fire station on their way to the city park near a peaceful lake. Near the park gate, David sees a kind zookeeper in a green uniform talking to visitors. Suddenly, a huge white plane flies smoothly across the blue sky toward the airport. David smiles and says he loves learning about all the places where people work to help the community.",
+          questions: [
+            { prompt: '🎧 Which two places do David and his parents visit first?', options: ['🏦 The bank & 🛒 supermarket', '🦁 The zoo & ✈️ airport', '🏫 The school & 🏖️ beach'], ans: 0 },
+            { prompt: '🎧 What is near the city park?', options: ['🏞️ A peaceful lake', '🏜️ A dry desert', '🌋 A volcano'], ans: 0 },
+            { prompt: '🎧 Where is the huge white plane flying toward?', options: ['✈️ The airport', '🚉 The train station', '🏥 The hospital'], ans: 0 },
+            { prompt: '🌟 Story Word: What does "peaceful" mean?', options: ['🕊️ Calm and quiet', '📢 Very noisy', '⚡ Fast'], ans: 0 }
+          ]
+        }
+      },
+      {
+        id: 'u10',
+        param: 'unit10',
+        title: "Unit 10: It's hot today!",
+        subtitle: 'Weather & Put on / Don’t put on...',
+        icon: '☀️',
+        color: 'from-orange-500 to-amber-600',
+        quiz: [
+          { q: 'What’s the _____ like? — It’s sunny and hot! ☀️', speak: 'What is the, blank, like? It is sunny and hot!', hint: 'Sun, rain, wind, snow', emoji: '☀️', options: ['weather', 'time', 'color', 'subject'], ans: 0 },
+          { q: 'It’s very cold outside! _____ your warm coat. 🧥', speak: 'It is very cold outside! Blank, your warm coat.', hint: 'Wear your coat', emoji: '🧥', options: ['Put on', "Don't put on", 'Open', 'Take off'], ans: 0 },
+          { q: 'When it’s windy, we go outside and _____ a kite. 🪁', speak: 'When it is windy, we go outside and, blank, a kite.', hint: 'fly / make / go', emoji: '🪁', options: ['fly', 'make', 'skate', 'eat'], ans: 0 },
+          { q: 'When it’s snowing, children _____ a snowman! ⛄', speak: 'When it is snowing, children, blank, a snowman!', hint: 'Build with snow', emoji: '⛄', options: ['make', 'fly', 'swim', 'wash'], ans: 0 },
+          { q: 'It’s hot today! _____ put on your winter coat. 🥵', speak: 'It is hot today! Blank, put on your winter coat.', hint: 'Negative command', emoji: '🥵', options: ["Don't", 'Do', 'Can', 'Are'], ans: 0 }
+        ],
+        words: [
+          { word: 'SNOWING', clue: 'White flakes falling from the winter sky', emoji: '❄️' },
+          { word: 'SNOWMAN', clue: 'Winter figure built from balls of snow', emoji: '⛄' },
+          { word: 'RAINING', clue: 'Water drops falling from dark clouds', emoji: '🌧️' },
+          { word: 'SUNNY', clue: 'Bright day with lots of sunshine', emoji: '☀️' }
+        ],
+        listening: [
+          {
+            prompt: '1. Listen to the weather story: Why do they all get wet at the end?',
+            dialogue: [
+              { speaker: 'A', pitch: 0.9, line: "Oh no! Now it's raining! Quick, Grandpa, open the door!" },
+              { speaker: 'B', pitch: 0.85, line: "Oh no, I don't have the key! We're all wet!" }
+            ],
+            options: ['🔑 Grandpa doesn’t have the door key', '🏊 They jump in a pool', '🚿 Someone turns on a hose'],
+            ans: 0
+          },
+          {
+            prompt: '2. Listen to the weather news: What is the weather like at seven o’clock?',
+            dialogue: [
+              { speaker: 'A', pitch: 1.05, line: "At six in the morning it's cold. At nine it's raining. At two it's sunny and hot. And at seven o'clock it's very windy—a good time to fly a kite!" }
+            ],
+            options: ['💨 Very windy', '❄️ Snowing', '🌧️ Raining'],
+            ans: 0
+          },
+          {
+            prompt: '3. Listen to the weather song: What do we do when it is snowing?',
+            dialogue: [
+              { speaker: 'A', pitch: 1.15, line: "When it's snowing, when it's snowing, we make a snowman in the snow. We wear our coats and play together!" }
+            ],
+            options: ['⛄ Make a snowman & wear coats', '🪁 Fly a kite', '🏖️ Go to the beach'],
+            ans: 0
+          },
+          {
+            prompt: '4. Listen to the phonics chant: How many children are in the line?',
+            dialogue: [
+              { speaker: 'A', pitch: 1.15, line: "Ride your bike, fly your kite. The kite is white. Count the children in the line—all together there are nine!" }
+            ],
+            options: ['9️⃣ Nine', '6️⃣ Six', '1️⃣2️⃣ Twelve'],
+            ans: 0
+          }
+        ],
+        story: {
+          title: '50s Story: Winter Snow Day Fun',
+          narration: "During winter vacation, Ben and his sister Nora look out their bedroom window and see soft white snow falling from the gray sky. They quickly put on their warm winter coats, knitted hats, gloves, and boots and run outside into the front yard. Together they roll three big snowballs to build a cheerful snowman with a bright orange carrot nose and two black button eyes. A gentle cold wind blows across the yard, turning Ben’s cheeks pink. After an hour of laughing and playing in the snow, they go back inside to warm up with hot soup and dry socks.",
+          questions: [
+            { prompt: '🎧 How many big snowballs do Ben and Nora roll?', options: ['3️⃣ Three snowballs', '2️⃣ Two snowballs', '5️⃣ Five snowballs'], ans: 0 },
+            { prompt: '🎧 What do they use for the snowman’s nose?', options: ['🥕 A bright orange carrot', '🍌 A yellow banana', '🍎 A red apple'], ans: 0 },
+            { prompt: '🎧 What do they have inside after playing in the snow?', options: ['🍲 Hot soup & dry socks', '🍦 Ice cream & cold water', '🍕 Cold pizza'], ans: 0 },
+            { prompt: '🌟 Story Word: What does "cheerful" mean?', options: ['😊 Happy and smiling', '😡 Angry', '😨 Scared'], ans: 0 }
+          ]
+        }
+      },
+      {
+        id: 'u11',
+        param: 'unit11',
+        title: 'Unit 11: What are you wearing?',
+        subtitle: 'Clothes, Exact Time (2:15 / 2:30 / 2:45) & Present Progressive',
+        icon: '🧣',
+        color: 'from-teal-500 to-emerald-600',
+        quiz: [
+          { q: 'What are you _____? — I’m wearing a blue skirt. 👗', speak: 'What are you, blank? I am wearing a blue skirt.', hint: 'Present progressive verb', emoji: '👗', options: ['wearing', 'wear', 'wears', 'wore'], ans: 0 },
+          { q: 'He’s wearing blue _____ and a yellow shirt. 👖', speak: 'He is wearing blue, blank, and a yellow shirt.', hint: 'Denim pants', emoji: '👖', options: ['jeans', 'skirt', 'dress', 'scarf'], ans: 0 },
+          { q: 'The clock shows 2:15. What time is it? 🕒', speak: 'The clock shows two, fifteen. Choose the matching sentence.', hint: '15 minutes past 2', emoji: '🕒', options: ["It's two fifteen.", "It's two thirty.", "It's two forty-five.", "It's two o'clock."], ans: 0 },
+          { q: 'We wear warm _____ on our feet in winter. 🥾', speak: 'What do we wear on our feet in winter?', hint: 'Tall sturdy footwear', emoji: '🥾', options: ['boots', 'gloves', 'scarves', 'shirts'], ans: 0 },
+          { q: 'The clock shows 2:45. What time is it? 🕓', speak: 'The clock shows two, forty-five. Choose the matching sentence.', hint: '45 minutes past 2', emoji: '🕓', options: ["It's two forty-five.", "It's two fifteen.", "It's two o'clock.", "It's three thirty."], ans: 0 }
+        ],
+        words: [
+          { word: 'SCARF', clue: 'Long warm cloth wrapped around your neck', emoji: '🧣' },
+          { word: 'BOOTS', clue: 'Tall shoes worn in rain or snow', emoji: '🥾' },
+          { word: 'JEANS', clue: 'Strong blue denim pants', emoji: '👖' },
+          { word: 'STONE', clue: 'Small hard rock on the ground', emoji: '🪨' }
+        ],
+        listening: [
+          {
+            prompt: '1. Listen to the train station dialogue: What is Joe wearing?',
+            dialogue: [
+              { speaker: 'A', pitch: 1.2, line: "We're at the station! I'm wearing a blue skirt and a red scarf." },
+              { speaker: 'B', pitch: 0.95, line: "And Joe is wearing jeans and a yellow shirt. Milly is wearing red pants and black boots!" }
+            ],
+            options: ['👖 Jeans & 🟡 yellow shirt', '🔴 Red pants & 🥾 black boots', '👗 Blue skirt & 🧣 red scarf'],
+            ans: 0
+          },
+          {
+            prompt: '2. Listen to the train announcements: Which platform has the 3:30 train?',
+            dialogue: [
+              { speaker: 'A', pitch: 1.0, line: "The three o'clock train is on Platform A. The three fifteen train is on Platform B. The three thirty train is on Platform C!" }
+            ],
+            options: ['🚉 Platform C', '🚉 Platform A', '🚉 Platform B'],
+            ans: 0
+          },
+          {
+            prompt: '3. Listen to the airport poem: What time does the cousins’ plane arrive?',
+            dialogue: [
+              { speaker: 'A', pitch: 1.15, line: "I look through the airport window. Planes go up, planes go down. The plane is here now—it's two thirty, and here come my cousins!" }
+            ],
+            options: ['🕝 Two thirty (2:30)', '🕑 Two o’clock (2:00)', '🕓 Four fifteen (4:15)'],
+            ans: 0
+          },
+          {
+            prompt: '4. Listen to the phonics chant: What does the fox have?',
+            dialogue: [
+              { speaker: 'A', pitch: 1.1, line: "The fox has my rope, the fox is on a stone. My nose is cold, here is a bone. Hurry up, fox, I want to go home!" }
+            ],
+            options: ['🪢 A rope & 🦴 a bone', '🧣 A scarf & 🧤 gloves', '🍎 An apple & 🍌 a banana'],
+            ans: 0
+          }
+        ],
+        story: {
+          title: '50s Story: Walking Max Before the Rain',
+          narration: "At two forty-five in the afternoon, Lucas gets ready to walk his playful dog Max before the dark rain clouds arrive. Lucas puts on a warm green jacket, dark blue jeans, and sturdy brown boots. He wraps a striped red and white scarf around his neck and puts on his favorite cap. Max wags his tail excitedly by the front door, ready for a brisk walk down the street. They walk past the neighborhood park and return home at three thirty, just as the first raindrops begin to fall. Lucas takes off his boots and scarf and gives Max a tasty dog treat.",
+          questions: [
+            { prompt: '🎧 What time does Lucas get ready to walk Max?', options: ['🕝 Two forty-five (2:45)', '🕑 Two o’clock (2:00)', '🕔 Five o’clock (5:00)'], ans: 0 },
+            { prompt: '🎧 What color are Lucas’s boots?', options: ['🟤 Brown boots', '⚫ Black boots', '🔴 Red boots'], ans: 0 },
+            { prompt: '🎧 What happens just as they return home at three thirty?', options: ['🌧️ Raindrops begin to fall', '❄️ Heavy snow starts', '☀️ The sun rises'], ans: 0 },
+            { prompt: '🌟 Story Word: What does "sturdy" mean?', options: ['💪 Strong and well-made', '📄 Thin like paper', '🎈 Light like a balloon'], ans: 0 }
+          ]
+        }
+      },
+      {
+        id: 'u12',
+        param: 'unit12',
+        title: "Unit 12: You're sleeping!",
+        subtitle: 'Celebrations, Getting ready & What are you/they doing?',
+        icon: '💒',
+        color: 'from-fuchsia-500 to-purple-600',
+        quiz: [
+          { q: 'What _____ he doing? — He’s eating the wedding cake! 🍰', speak: 'What, blank, he doing? He is eating the wedding cake!', hint: 'is / are / am', emoji: '🍰', options: ['is', 'are', 'am', 'do'], ans: 0 },
+          { q: 'Look at the _____. They are playing happy music! 🎸🥁', speak: 'Look at the, blank. They are playing happy music!', hint: 'Group of musicians', emoji: '🎸', options: ['band', 'bride', 'invitation', 'cake'], ans: 0 },
+          { q: 'What are they doing? — They’re _____. 🗣️', speak: 'What are they doing? Choose the verb ending in i-n-g.', hint: 'Speaking together', emoji: '🗣️', options: ['talking', 'talk', 'talks', 'talked'], ans: 0 },
+          { q: 'Dad is _____ the car before the party. 🚗💦', speak: 'Dad is, blank, the car before the party.', hint: 'Cleaning with water and soap', emoji: '🚗', options: ['washing', 'brushing', 'making', 'reading'], ans: 0 },
+          { q: 'She is _____ photos with her camera! 📸', speak: 'She is, blank, photos with her camera!', hint: 'take -> taking', emoji: '📸', options: ['taking', 'making', 'washing', 'choosing'], ans: 0 }
+        ],
+        words: [
+          { word: 'WEDDING', clue: 'Special celebration when two people get married', emoji: '💒' },
+          { word: 'INVITATION', clue: 'Card asking guests to come to a celebration', emoji: '💌' },
+          { word: 'BRIDE', clue: 'Woman getting married in a white dress', emoji: '👰' },
+          { word: 'FLUTE', clue: 'Long musical instrument you blow across', emoji: '🎶' }
+        ],
+        listening: [
+          {
+            prompt: '1. Listen to the wedding video story: What is the girl doing in the video?',
+            dialogue: [
+              { speaker: 'A', pitch: 1.2, line: "We're watching our wedding video! Look, the band is playing music, and I'm dancing with Dad." },
+              { speaker: 'B', pitch: 0.95, line: "And look at little Milly at the end—everyone is singing, and you're sleeping!" }
+            ],
+            options: ['💃 Dancing with Dad', '🍰 Eating cake', '📸 Taking photos'],
+            ans: 0
+          },
+          {
+            prompt: '2. Listen to the wedding song: What is the sister wearing?',
+            dialogue: [
+              { speaker: 'A', pitch: 1.15, line: "Mom's making cakes for the wedding. Dad is washing the car. My sister is wearing a big pink dress and taking lots of photos!" }
+            ],
+            options: ['👗 A big pink dress', '👖 Blue jeans', '🧥 A green coat'],
+            ans: 0
+          },
+          {
+            prompt: '3. Listen to the celebration actions: What are the guests doing?',
+            dialogue: [
+              { speaker: 'A', pitch: 1.0, line: "The girl is reading an invitation, the bride is wearing a white dress, and the guests are talking and smiling." }
+            ],
+            options: ['🗣️ Talking and smiling', '😴 Sleeping on chairs', '🏊 Swimming'],
+            ans: 0
+          },
+          {
+            prompt: '4. Listen to the phonics chant: Which month is the speaker’s birthday?',
+            dialogue: [
+              { speaker: 'A', pitch: 1.15, line: "This month is June and it's my birthday! I have a fun cube, a new flute, and a poster in a tube!" }
+            ],
+            options: ['☀️ June', '❄️ January', '🍂 October'],
+            ans: 0
+          }
+        ],
+        story: {
+          title: '50s Story: June Garden Celebration',
+          narration: "On a warm, sunny Saturday in June, Sofia’s whole family gets ready for a joyful garden celebration. Early in the morning, Sofia’s mom bakes a tall berry cake in the kitchen while her dad washes the family car and hangs colorful paper lanterns in the trees. Sofia puts on a shiny blue dress, brushes her long hair neatly, and carries her silver flute to play a melody for the guests. Soon aunts, uncles, and cousins arrive with bright smiles and take lots of family photos near the roses. Everyone claps loudly after Sofia finishes her song and shares slices of sweet cake together.",
+          questions: [
+            { prompt: '🎧 What does Sofia’s dad hang in the garden trees?', options: ['🏮 Colorful paper lanterns', '🧦 Socks and shoes', '📚 School books'], ans: 0 },
+            { prompt: '🎧 What instrument does Sofia play for the guests?', options: ['🎶 Her silver flute', '🥁 A big drum', '🎹 A piano'], ans: 0 },
+            { prompt: '🎧 Where do the family and guests take photos together?', options: ['🌹 Near the roses', '🏥 At the hospital', '🚉 At the train station'], ans: 0 },
+            { prompt: '🌟 Story Word: What does "melody" mean?', options: ['🎵 A sweet musical tune', '🌧️ A rainstorm', '🥪 A sandwich'], ans: 0 }
+          ]
+        }
+      }
+    ];
+
+    // Dedicated Extra Daily English & Story Mode ("extra")
+    const EXTRA_VOCAB = [
+      { en: 'backpack', def: 'Bag worn on your back', emoji: '🎒' },
+      { en: 'playground', def: 'Outdoor play area', emoji: '🛝' },
+      { en: 'snack', def: 'Light food between meals', emoji: '🥨' },
+      { en: 'neighbor', def: 'Person living next door', emoji: '🏘️' },
+      { en: 'cheerful', def: 'Happy and bright', emoji: '😊' },
+      { en: 'Hurry up!', def: 'Be quick! Go fast!', emoji: '🏃💨' },
+      { en: 'Good job!', def: 'Well done! Great work!', emoji: '👏🌟' },
+      { en: 'Me too!', def: 'I feel the same!', emoji: '🙋‍♂️' },
+      { en: 'Be brave!', def: 'Do not be scared!', emoji: '🦸' }
+    ];
+
+    // =========================================================================
+    // 2. PLAYER STATE, STORAGE & CLOUD SYNC HELPERS
+    // =========================================================================
+    const LOCAL_STATE_KEY = 'ff2_player_state_v1';
+    const LOCAL_ROSTER_KEY = 'ff2_class_roster_v1';
+
+    let playerState = (() => {
+      try {
+        const saved = JSON.parse(localStorage.getItem(LOCAL_STATE_KEY) || 'null');
+        if (saved && saved.uid) return saved;
+      } catch (_) {}
+      return {
+        uid: 'player_' + Math.random().toString(36).slice(2, 10),
+        name: 'Player',
+        className: '',
+        avatar: '🦁',
+        totalScore: 0,
+        streak: 0,
+        unitScores: {}
+      };
+    })();
+
+    let activeLessonId = 'starter';
+    let activeActivity = 'game';
+    let slowSpeechMode = false;
+    let cloudPlayers = {};
+    let db = null;
+    let auth = null;
+
+    function saveLocalState() {
+      try {
+        localStorage.setItem(LOCAL_STATE_KEY, JSON.stringify(playerState));
+        const roster = JSON.parse(localStorage.getItem(LOCAL_ROSTER_KEY) || '{}');
+        roster[playerState.uid] = { ...playerState, updatedAt: Date.now() };
+        localStorage.setItem(LOCAL_ROSTER_KEY, JSON.stringify(roster));
+      } catch (_) {}
+    }
+
+    function getMergedPlayers() {
+      let localRoster = {};
+      try {
+        localRoster = JSON.parse(localStorage.getItem(LOCAL_ROSTER_KEY) || '{}');
+      } catch (_) {}
+      const combined = { ...localRoster, ...cloudPlayers };
+      combined[playerState.uid] = { ...playerState };
+      return Object.values(combined);
+    }
+
+    async function initFirebase() {
+      try {
+        if (typeof __firebase_config === 'undefined' || !__firebase_config) return;
+        const cfg = typeof __firebase_config === 'string' ? JSON.parse(__firebase_config) : __firebase_config;
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'ff2-league';
+        const app = initializeApp(cfg);
+        auth = getAuth(app);
+        db = getFirestore(app);
+
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(auth, __initial_auth_token);
+        } else {
+          await signInAnonymously(auth);
+        }
+        if (auth.currentUser && auth.currentUser.uid) {
+          playerState.uid = auth.currentUser.uid;
+        }
+
+        const playersCol = collection(db, 'artifacts', appId, 'public', 'data', 'players');
+        onSnapshot(playersCol, (snap) => {
+          const next = {};
+          snap.forEach((docSnap) => {
+            next[docSnap.id] = docSnap.data();
+          });
+          cloudPlayers = next;
+          updateRankHUD();
+          if (!document.getElementById('view-leaderboard').classList.contains('hidden')) {
+            renderLeaderboard();
+          }
+        });
+      } catch (err) {
+        console.warn('Cloud leaderboard unavailable, using local mode:', err);
+      }
+    }
+
+    async function syncScoreToCloud() {
+      saveLocalState();
+      try {
+        if (!db) return;
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'ff2-league';
+        const playerRef = doc(db, 'artifacts', appId, 'public', 'data', 'players', playerState.uid);
+        await setDoc(playerRef, {
+          uid: playerState.uid,
+          name: playerState.name,
+          className: playerState.className || '',
+          avatar: playerState.avatar || '🦁',
+          totalScore: playerState.totalScore || 0,
+          unitScores: playerState.unitScores || {},
+          updatedAt: Date.now()
+        }, { merge: true });
+      } catch (err) {
+        console.warn('Sync skipped:', err);
+      }
+    }
+
+    function updateRankHUD() {
+      document.getElementById('header-score').textContent = playerState.totalScore || 0;
+      document.getElementById('header-streak').textContent = playerState.streak || 0;
+      const myUnitPts = (playerState.unitScores && playerState.unitScores[activeLessonId]) || 0;
+      const unitScoreEl = document.getElementById('lesson-my-score');
+      if (unitScoreEl) unitScoreEl.textContent = `${myUnitPts} ⭐`;
+
+      const ranked = getMergedPlayers().sort((a, b) => (b.totalScore || 0) - (a.totalScore || 0));
+      const idx = ranked.findIndex((p) => p.uid === playerState.uid);
+      document.getElementById('header-rank-badge').textContent = idx >= 0 ? `Rank: #${idx + 1}` : 'Rank: —';
+    }
+
+    function awardPoints(lessonId, basePts) {
+      playerState.streak = (playerState.streak || 0) + 1;
+      const streakBonus = Math.min(playerState.streak - 1, 4) * 3;
+      const earned = basePts + streakBonus;
+      playerState.totalScore = (playerState.totalScore || 0) + earned;
+      if (!playerState.unitScores) playerState.unitScores = {};
+      playerState.unitScores[lessonId] = (playerState.unitScores[lessonId] || 0) + earned;
+      updateRankHUD();
+      syncScoreToCloud();
+      return { earned };
+    }
+
+    function breakStreak() {
+      playerState.streak = 0;
+      updateRankHUD();
+      saveLocalState();
+    }
+
+    // =========================================================================
+    // 3. SOUND EFFECTS, SPEECH SYNTHESIS & UI HELPERS
+    // =========================================================================
+    let audioCtx = null;
+
+    function playTone(freq = 520, type = 'sine', duration = 0.14) {
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        if (!audioCtx) audioCtx = new Ctx();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.value = freq;
+        gain.gain.setValueAtTime(0.12, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (_) {}
+    }
+
+    function playWinSound() {
+      playTone(523, 'triangle', 0.12);
+      setTimeout(() => playTone(659, 'triangle', 0.12), 110);
+      setTimeout(() => playTone(784, 'triangle', 0.2), 220);
+    }
+
+    function playWrongSound() {
+      playTone(240, 'sawtooth', 0.16);
+      setTimeout(() => playTone(190, 'sawtooth', 0.2), 140);
+    }
+
+    let speechQueueToken = 0;
+
+    window.stopSpeech = function() {
+      speechQueueToken++;
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+    };
+
+    window.speakLine = function(text, pitch = 1.05, forceSlow = false) {
+      if (!('speechSynthesis' in window)) {
+        showToast('Speech audio is not supported on this browser.');
+        return;
+      }
+      window.stopSpeech();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'en-US';
+      u.pitch = pitch;
+      u.rate = (forceSlow || slowSpeechMode) ? 0.74 : 0.96;
+      window.speechSynthesis.speak(u);
+    };
+
+    function playDialogueSequence(lines) {
+      if (!('speechSynthesis' in window)) return;
+      window.stopSpeech();
+      const token = ++speechQueueToken;
+      let idx = 0;
+
+      function nextLine() {
+        if (token !== speechQueueToken || idx >= lines.length) return;
+        const item = lines[idx++];
+        const u = new SpeechSynthesisUtterance(item.line);
+        u.lang = 'en-US';
+        u.pitch = item.pitch || 1.05;
+        u.rate = slowSpeechMode ? 0.74 : 0.95;
+        u.onend = () => setTimeout(nextLine, 180);
+        window.speechSynthesis.speak(u);
+      }
+      nextLine();
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast-box');
+      el.textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(el._timer);
+      el._timer = setTimeout(() => el.classList.add('hidden'), 2600);
+    }
+
+    function triggerConfetti() {
+      const colors = ['#f59e0b', '#10b981', '#3b82f6', '#ec4899', '#8b5cf6'];
+      for (let i = 0; i < 18; i++) {
+        const piece = document.createElement('div');
+        piece.className = 'confetti-piece';
+        piece.style.left = Math.random() * 100 + 'vw';
+        piece.style.backgroundColor = colors[i % colors.length];
+        piece.style.borderRadius = Math.random() > 0.5 ? '50%' : '2px';
+        piece.style.animationDuration = (1.3 + Math.random() * 0.9) + 's';
+        document.body.appendChild(piece);
+        setTimeout(() => piece.remove(), 2300);
+      }
+    }
+
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    // =========================================================================
+    // 4. NAVIGATION, UNIT GRID & DIRECT LINK SHARING
+    // =========================================================================
+    function resolveInitialUrlParam() {
+      const params = new URLSearchParams(window.location.search);
+      const raw = (params.get('unit') || '').toLowerCase().trim();
+      if (!raw) return null;
+      if (raw === 'grand' || raw === 'extra') return raw;
+      const found = LESSONS.find((l) => l.id === raw || l.param === raw);
+      return found ? found.id : null;
+    }
+
+    function setActiveBottomNav(target) {
+      const map = { home: 'bnav-home', grand: 'bnav-grand', lb: 'bnav-lb' };
+      Object.entries(map).forEach(([k, id]) => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.className = k === target
+          ? 'flex flex-col items-center justify-center py-1 rounded-xl text-blue-600 font-black'
+          : 'flex flex-col items-center justify-center py-1 rounded-xl text-slate-500 font-bold';
+      });
+    }
+
+    window.goHome = function() {
+      window.stopSpeech();
+      document.querySelectorAll('.app-view').forEach((v) => v.classList.add('hidden'));
+      document.getElementById('view-home').classList.remove('hidden');
+      setActiveBottomNav('home');
+      renderLessonsGrid();
+      updateRankHUD();
+    };
+
+    window.openLeaderboard = function() {
+      window.stopSpeech();
+      document.querySelectorAll('.app-view').forEach((v) => v.classList.add('hidden'));
+      document.getElementById('view-leaderboard').classList.remove('hidden');
+      setActiveBottomNav('lb');
+      renderLeaderboard();
+    };
+
+    window.openLesson = function(lessonId) {
+      window.stopSpeech();
+      activeLessonId = lessonId;
+      document.querySelectorAll('.app-view').forEach((v) => v.classList.add('hidden'));
+      document.getElementById('view-lesson').classList.remove('hidden');
+      setActiveBottomNav(lessonId === 'grand' ? 'grand' : 'home');
+
+      const hero = document.getElementById('lesson-hero-card');
+      const badge = document.getElementById('lesson-badge');
+      const title = document.getElementById('lesson-title');
+      const sub = document.getElementById('lesson-subtitle');
+
+      if (lessonId === 'grand') {
+        hero.className = 'rounded-2xl p-4 text-white bg-gradient-to-r from-amber-500 to-orange-600 flex items-center justify-between';
+        badge.textContent = 'ALL UNITS MIX';
+        title.textContent = 'Grand Book Challenge';
+        sub.textContent = 'Starter – Unit 12 Combined Quiz, Hangman, Listening & Story';
+      } else if (lessonId === 'extra') {
+        hero.className = 'rounded-2xl p-4 text-white bg-gradient-to-r from-teal-600 to-emerald-600 flex items-center justify-between';
+        badge.textContent = 'OUT-OF-BOOK ENGLISH';
+        title.textContent = 'Extra Daily English & 50s Story';
+        sub.textContent = 'Everyday Expressions + 50-Second Audio Story';
+      } else {
+        const u = LESSONS.find((l) => l.id === lessonId) || LESSONS[0];
+        hero.className = `rounded-2xl p-4 text-white bg-gradient-to-r ${u.color} flex items-center justify-between`;
+        badge.textContent = u.param.toUpperCase();
+        title.textContent = u.title;
+        sub.textContent = u.subtitle;
+      }
+
+      updateRankHUD();
+      switchLessonActivity('game');
+    };
+
+    window.switchLessonActivity = function(act) {
+      window.stopSpeech();
+      activeActivity = act;
+      ['game', 'hangman', 'listening', 'story'].forEach((name) => {
+        const panel = document.getElementById(`activity-${name}`);
+        const tab = document.getElementById(`act-tab-${name}`);
+        if (name === act) {
+          panel.classList.remove('hidden');
+          tab.className = 'py-2.5 px-2 rounded-xl text-xs font-black bg-white text-blue-700 shadow-sm transition';
+        } else {
+          panel.classList.add('hidden');
+          tab.className = 'py-2.5 px-2 rounded-xl text-xs font-black text-slate-600 transition';
+        }
+      });
+
+      if (act === 'game') startLessonQuiz(activeLessonId);
+      else if (act === 'hangman') initLessonHangman(activeLessonId);
+      else if (act === 'listening') renderLessonListening(activeLessonId);
+      else if (act === 'story') renderLessonStory(activeLessonId);
+    };
+
+    window.copyLessonLink = function(lessonId) {
+      const url = new URL(window.location.href);
+      const u = LESSONS.find((l) => l.id === lessonId);
+      url.searchParams.set('unit', u ? u.param : lessonId);
+      const text = url.toString();
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('Direct unit link copied! 🔗');
+      } catch (_) {
+        showToast(text);
+      }
+      ta.remove();
+    };
+
+    window.copyCurrentLessonLink = function() {
+      window.copyLessonLink(activeLessonId);
+    };
+
+    function renderLessonsGrid() {
+      const grid = document.getElementById('lessons-grid');
+      if (!grid) return;
+      grid.innerHTML = LESSONS.map((u) => {
+        const pts = (playerState.unitScores && playerState.unitScores[u.id]) || 0;
+        return `
+          <div class="bg-white rounded-3xl p-4 shadow-sm border border-slate-200 flex flex-col justify-between gap-3">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-start gap-3">
+                <div class="w-11 h-11 rounded-2xl bg-gradient-to-br ${u.color} text-white text-xl flex items-center justify-center shrink-0 shadow-sm">
+                  ${u.icon}
+                </div>
+                <div>
+                  <h4 class="font-black text-sm text-slate-800">${u.title}</h4>
+                  <p class="text-[11px] text-slate-500 mt-0.5">${u.subtitle}</p>
+                </div>
+              </div>
+              <span class="bg-amber-100 text-amber-900 text-[11px] font-black px-2.5 py-1 rounded-xl shrink-0">${pts} ⭐</span>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="openLesson('${u.id}')" class="flex-1 py-2.5 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-black text-xs btn-3d">
+                Play Unit 🎮
+              </button>
+              <button onclick="copyLessonLink('${u.id}')" class="px-3 py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-extrabold">
+                🔗 Link
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // =========================================================================
+    // 6. ACTIVITY 1: UNIT QUIZ GAME (VOICE READS QUESTION ONLY — NO ANSWER SPOILER)
+    // =========================================================================
+    let quizState = { questions: [], idx: 0, sessionPts: 0, questionStartTime: 0, locked: false };
+
+    function startLessonQuiz(lessonId) {
+      let pool = [];
+      if (lessonId === 'grand') {
+        LESSONS.forEach(u => {
+          const rq = u.quiz[Math.floor(Math.random() * u.quiz.length)];
+          pool.push({ ...rq, badge: u.title });
+        });
+      } else if (lessonId === 'extra') {
+        pool = [
+          { q: 'Hurry up! 🏃💨', speak: 'Hurry up! What does this expression mean?', hint: 'Everyday expression', emoji: '⏰', options: ['Be quick! Go fast!', 'Go to sleep!', 'Sit down quietly!', 'Goodbye!'], ans: 0 },
+          { q: 'I have an apple and crackers for my _____. 🥨', speak: 'I have an apple and crackers for my, blank.', hint: 'Small food between meals', emoji: '🥨', options: ['snack', 'window', 'stairs', 'blanket'], ans: 0 },
+          { q: 'Put your notebooks in your _____. 🎒', speak: 'Put your notebooks in your, blank.', hint: 'Bag worn on your back', emoji: '🎒', options: ['backpack', 'cabinet', 'airport', 'snowman'], ans: 0 },
+          { q: 'A: I love science class! — B: _____ 🙋‍♂️', speak: 'Person A says: I love science class! How does Person B agree?', hint: 'I feel the same!', emoji: '🔬', options: ['Me too!', "No, he doesn't.", "It's raining.", "It's two thirty."], ans: 0 },
+          { q: 'Be _____! You can climb to the top! 🦸', speak: 'Be, blank! You can climb to the top!', hint: 'Do not be scared!', emoji: '🦸', options: ['brave', 'thirsty', 'asleep', 'windy'], ans: 0 }
+        ];
+      } else {
+        const u = LESSONS.find(l => l.id === lessonId);
+        pool = u.quiz.map(q => ({ ...q, badge: u.title }));
+      }
+
+      quizState = { questions: pool, idx: 0, sessionPts: 0, questionStartTime: Date.now(), locked: false };
+      renderQuizStep();
+    }
+
+    window.playCurrentQuizVoice = function(slow = false) {
+      const item = quizState.questions[quizState.idx];
+      if (item) speakLine(item.speak, 1.05, slow);
+    };
+
+    function renderQuizStep() {
+      const box = document.getElementById('activity-game');
+      const total = quizState.questions.length;
+
+      if (quizState.idx >= total) {
+        triggerConfetti();
+        playWinSound();
+        box.innerHTML = `
+          <div class="text-center py-5 space-y-4">
+            <div class="text-6xl">🎉🏆</div>
+            <h3 class="text-xl font-black text-blue-900">Unit Game Complete!</h3>
+            <p class="text-sm text-slate-600">Round Score: <span class="font-black text-amber-600 text-lg">+${quizState.sessionPts} ⭐</span></p>
+            <div class="flex flex-wrap justify-center gap-2 pt-2">
+              <button onclick="switchLessonActivity('hangman')" class="px-4 py-3 rounded-2xl bg-rose-600 text-white font-black text-xs btn-3d">Next: Hangman 🔤</button>
+              <button onclick="switchLessonActivity('listening')" class="px-4 py-3 rounded-2xl bg-sky-600 text-white font-black text-xs btn-3d">Next: Listening 🎧</button>
+              <button onclick="openLeaderboard()" class="px-4 py-3 rounded-2xl bg-amber-500 text-white font-black text-xs btn-3d">Leaderboard 🏆</button>
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      const item = quizState.questions[quizState.idx];
+      quizState.locked = false;
+      quizState.questionStartTime = Date.now();
+
+      box.innerHTML = `
+        <div class="flex items-center justify-between flex-wrap gap-2 mb-3">
+          <span class="text-xs font-black bg-blue-100 text-blue-800 px-3 py-1 rounded-full">Question ${quizState.idx + 1} / ${total}</span>
+          <div class="flex items-center gap-1.5">
+            <button onclick="playCurrentQuizVoice(false)" class="px-3 py-1.5 rounded-xl bg-sky-600 text-white text-xs font-black btn-3d">🔊 Hear Question</button>
+            <button onclick="playCurrentQuizVoice(true)" class="px-2.5 py-1.5 rounded-xl bg-slate-100 text-slate-700 text-xs font-black">🐢 Slow</button>
+          </div>
+        </div>
+
+        <div class="bg-gradient-to-b from-blue-50 to-white rounded-2xl p-5 text-center border border-blue-100 mb-4">
+          <div class="text-5xl mb-3">${item.emoji}</div>
+          <div class="text-xl sm:text-2xl font-black text-slate-800 mb-2">${item.q}</div>
+          <div class="text-xs text-slate-500 font-bold">💡 Hint: ${item.hint}</div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          ${item.options.map((opt, i) => `
+            <button onclick="submitQuizChoice(${i})" class="q-opt-btn p-3.5 rounded-2xl border-2 border-slate-200 hover:border-blue-400 bg-white text-base font-extrabold text-slate-800 btn-3d">
+              ${opt}
+            </button>
+          `).join('')}
+        </div>
+
+        <div id="quiz-feedback" class="hidden mt-4 p-3.5 rounded-2xl text-center text-xs sm:text-sm font-black"></div>
+      `;
+    }
+
+    window.submitQuizChoice = function(chosenIdx) {
+      if (quizState.locked) return;
+      quizState.locked = true;
+
+      const item = quizState.questions[quizState.idx];
+      const elapsedSec = (Date.now() - quizState.questionStartTime) / 1000;
+      const speedBonus = elapsedSec <= 6 ? 5 : 0;
+
+      const btns = document.querySelectorAll('.q-opt-btn');
+      btns.forEach((b, i) => {
+        b.disabled = true;
+        if (i === item.ans) b.classList.add('border-emerald-500', 'bg-emerald-100', 'text-emerald-950');
+        else if (i === chosenIdx) b.classList.add('border-rose-500', 'bg-rose-100', 'text-rose-950');
+      });
+
+      const fb = document.getElementById('quiz-feedback');
+      fb.classList.remove('hidden');
+
+      if (chosenIdx === item.ans) {
+        playWinSound();
+        triggerConfetti();
+        const res = awardPoints(activeLessonId, 15 + speedBonus);
+        quizState.sessionPts += res.earned;
+        fb.className = 'mt-4 p-3.5 rounded-2xl text-center text-xs sm:text-sm font-black bg-emerald-100 text-emerald-900';
+        fb.innerHTML = `Awesome! +${res.earned} pts ${speedBonus ? '(Includes Speed Bonus ⚡)' : ''} 🌟<br>
+          <button onclick="nextQuizStep()" class="mt-2.5 px-5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-black">Next Question ➡️</button>`;
+      } else {
+        playWrongSound();
+        breakStreak();
+        fb.className = 'mt-4 p-3.5 rounded-2xl text-center text-xs sm:text-sm font-black bg-rose-100 text-rose-900';
+        fb.innerHTML = `Correct answer: <span class="underline">${item.options[item.ans]}</span><br>
+          <button onclick="nextQuizStep()" class="mt-2.5 px-5 py-2 rounded-xl bg-slate-700 text-white text-xs font-black">Next Question ➡️</button>`;
+      }
+    };
+
+    window.nextQuizStep = function() {
+      quizState.idx++;
+      renderQuizStep();
+    };
+
+    // =========================================================================
+    // 7. ACTIVITY 2: SPELLING & HANGMAN (VOICE READS CLUE ONLY — NEVER THE WORD!)
+    // =========================================================================
+    let hm = { word: '', clue: '', emoji: '', guessed: new Set(), lives: 6, over: false };
+
+    function initLessonHangman(lessonId) {
+      let pool = [];
+      if (lessonId === 'grand') {
+        LESSONS.forEach(u => pool.push(...u.words));
+      } else if (lessonId === 'extra') {
+        pool = [
+          { word: 'BACKPACK', clue: 'School bag worn on your back', emoji: '🎒' },
+          { word: 'PLAYGROUND', clue: 'Outdoor park area with swings and slides', emoji: '🛝' },
+          { word: 'NEIGHBOR', clue: 'Friendly person living next door', emoji: '🏘️' },
+          { word: 'CHEERFUL', clue: 'Very happy and smiling', emoji: '😊' }
+        ];
+      } else {
+        pool = LESSONS.find(l => l.id === lessonId).words;
+      }
+
+      const pick = pool[Math.floor(Math.random() * pool.length)];
+      hm = { word: pick.word.toUpperCase(), clue: pick.clue, emoji: pick.emoji, guessed: new Set(), lives: 6, over: false };
+      renderLessonHangman();
+    }
+
+    window.restartLessonHangman = function() {
+      initLessonHangman(activeLessonId);
+    };
+
+    window.pronounceHangmanClue = function(slow = false) {
+      speakLine(`Clue: ${hm.clue}. Spell this ${hm.word.length}-letter word.`, 1.0, slow);
+    };
+
+    function renderLessonHangman() {
+      const box = document.getElementById('activity-hangman');
+      const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+
+      const slotsHtml = hm.word.split('').map(ch => {
+        const show = hm.guessed.has(ch) || hm.over;
+        return `<span class="w-9 h-11 sm:w-11 sm:h-12 rounded-xl border-b-4 ${show ? 'bg-blue-100 border-blue-500 text-blue-950' : 'bg-white border-slate-300 text-transparent'} flex items-center justify-center text-xl font-black shadow-sm">${show ? ch : '_'}</span>`;
+      }).join('');
+
+      const kbHtml = letters.map(l => {
+        const used = hm.guessed.has(l);
+        const good = hm.word.includes(l);
+        let cls = 'bg-white border-slate-200 text-slate-800 hover:bg-blue-50';
+        if (used && good) cls = 'bg-emerald-500 border-emerald-600 text-white';
+        if (used && !good) cls = 'bg-rose-200 border-rose-300 text-rose-700 opacity-50';
+        return `<button onclick="guessHmChar('${l}')" ${used || hm.over ? 'disabled' : ''} class="py-2.5 rounded-xl border-2 font-black text-sm transition ${cls}">${l}</button>`;
+      }).join('');
+
+      box.innerHTML = `
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-sm sm:text-base font-black text-rose-600">🔤 Spelling & Hangman</h3>
+          <span class="text-xs font-extrabold text-slate-500">Lives: ${hm.lives}/6</span>
+        </div>
+
+        <div class="bg-slate-50 rounded-2xl p-4 text-center border border-slate-200 mb-4">
+          <div class="text-2xl tracking-widest mb-2">${'❤️'.repeat(hm.lives) + '🤍'.repeat(6 - hm.lives)}</div>
+          <div class="text-5xl my-2">${hm.emoji}</div>
+          <div class="text-sm font-extrabold text-slate-700 mb-2">Clue: ${hm.clue} (${hm.word.length} letters)</div>
+          <div class="flex items-center justify-center gap-2 mb-3 flex-wrap">
+            <button onclick="pronounceHangmanClue(false)" class="px-3.5 py-1.5 rounded-xl bg-indigo-600 text-white text-xs font-black btn-3d">🎙️ Hear Clue</button>
+            <button onclick="pronounceHangmanClue(true)" class="px-3 py-1.5 rounded-xl bg-indigo-100 text-indigo-800 text-xs font-black">🐢 Slow Clue</button>
+          </div>
+          <div class="flex flex-wrap justify-center gap-1.5 my-3">${slotsHtml}</div>
+        </div>
+
+        <div class="grid grid-cols-7 sm:grid-cols-9 gap-1.5">${kbHtml}</div>
+
+        <div class="${hm.over ? '' : 'hidden'} mt-4 p-4 rounded-2xl text-center text-sm font-black ${hm.lives > 0 ? 'bg-emerald-100 text-emerald-900' : 'bg-rose-100 text-rose-900'}">
+          ${hm.lives > 0
+            ? `🎉 Great spelling! The word is <span class="underline">${hm.word}</span>! (+20 pts)<br><button onclick="restartLessonHangman()" class="mt-2 px-5 py-2 rounded-xl bg-emerald-600 text-white text-xs font-black">Next Word 🔄</button>`
+            : `Out of lives! Correct spelling: <span class="underline">${hm.word}</span><br><button onclick="restartLessonHangman()" class="mt-2 px-5 py-2 rounded-xl bg-rose-600 text-white text-xs font-black">Try Another Word 🔄</button>`
+          }
+        </div>
+      `;
+    }
+
+    window.guessHmChar = function(ch) {
+      if (hm.over || hm.guessed.has(ch)) return;
+      hm.guessed.add(ch);
+      if (hm.word.includes(ch)) {
+        playTone(620, 'sine', 0.1);
+        if (hm.word.split('').every(c => hm.guessed.has(c))) {
+          hm.over = true;
+          playWinSound();
+          triggerConfetti();
+          awardPoints(activeLessonId, 20);
+          speakLine(hm.word.toLowerCase(), 1.05, false);
+        }
+      } else {
+        hm.lives--;
+        playWrongSound();
+        if (hm.lives <= 0) {
+          hm.over = true;
+          breakStreak();
+          speakLine(hm.word.toLowerCase(), 0.95, true);
+        }
+      }
+      renderLessonHangman();
+    };
+
+    // =========================================================================
+    // 8. ACTIVITY 3: EXTENDED PURE LISTENING (NO SCRIPT + VOICE ON QUESTIONS)
+    // =========================================================================
+    const answeredAudioKeys = new Set();
+    const audioPayloads = {};
+    const questionVoicePayloads = {};
+
+    window.toggleSlowAudio = function() {
+      slowSpeechMode = !slowSpeechMode;
+      if (activeActivity === 'listening') renderLessonListening(activeLessonId);
+      if (activeActivity === 'story') renderLessonStory(activeLessonId);
+    };
+
+    function renderLessonListening(lessonId) {
+      const box = document.getElementById('activity-listening');
+      let items = [];
+
+      if (lessonId === 'grand' || lessonId === 'extra') {
+        LESSONS.slice(0, 6).forEach((u, idx) => {
+          const pick = u.listening[idx % u.listening.length];
+          items.push({ ...pick, tag: u.title });
+        });
+      } else {
+        const u = LESSONS.find(l => l.id === lessonId);
+        items = u.listening.map(item => ({ ...item, tag: u.title }));
+      }
+
+      box.innerHTML = `
+        <div class="bg-white rounded-3xl p-5 shadow-md border-2 border-sky-200 space-y-4">
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <div>
+              <span class="bg-sky-100 text-sky-800 text-[11px] font-black px-2.5 py-0.5 rounded-full">EXTENDED PURE LISTENING • NO SCRIPT</span>
+              <h3 class="text-base font-black text-slate-800 mt-1">🎧 Listen to the Audio & Answer (${items.length} Questions)</h3>
+            </div>
+            <button onclick="toggleSlowAudio()" class="px-3 py-2 rounded-2xl ${slowSpeechMode ? 'bg-amber-500 text-white' : 'bg-slate-100 text-slate-700'} text-xs font-black">
+              🐢 ${slowSpeechMode ? 'Slow: ON' : 'Slow Speed'}
+            </button>
+          </div>
+
+          <div class="space-y-4">
+            ${items.map((item, idx) => renderPureAudioQuestionCard(`${lessonId}-L`, idx, item.prompt, item.options, item.ans, item.dialogue)).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // 9. ACTIVITY 4: 45–60 SECOND AUDIO STORY (NO SCRIPT) + EXTRA VOCAB
+    // =========================================================================
+    function renderLessonStory(lessonId) {
+      const box = document.getElementById('activity-story');
+      const targetLesson = (lessonId === 'grand' || lessonId === 'extra')
+        ? LESSONS[Math.floor(Date.now() / 60000) % LESSONS.length]
+        : LESSONS.find(l => l.id === lessonId);
+
+      const storyObj = targetLesson.story;
+      const storyKey = `story-main-${targetLesson.id}`;
+      audioPayloads[storyKey] = [{ pitch: 1.02, line: storyObj.narration }];
+
+      // Split the story into 3 short, kid-friendly chunks (~10-15s each)
+      const sentences = storyObj.narration.match(/[^.!?]+[.!?]+/g) || [storyObj.narration];
+      const chunkSize = Math.max(1, Math.ceil(sentences.length / 3));
+      const chunks = [
+        sentences.slice(0, chunkSize).join(' ').trim(),
+        sentences.slice(chunkSize, chunkSize * 2).join(' ').trim(),
+        sentences.slice(chunkSize * 2).join(' ').trim()
+      ].filter(Boolean);
+
+      chunks.forEach((txt, i) => {
+        audioPayloads[`${storyKey}-part-${i}`] = [{ pitch: 1.02, line: txt }];
+      });
+
+      const extraCardsHtml = lessonId === 'extra' ? `
+        <div class="bg-teal-50/70 rounded-2xl p-4 border border-teal-200 space-y-3">
+          <h4 class="text-sm font-black text-teal-900">🌟 Tap Any Everyday Expression to Hear Voice:</h4>
+          <div class="grid grid-cols-3 gap-2">
+            ${EXTRA_VOCAB.map(v => `
+              <button onclick="speakLine('${v.en.replace(/'/g, "\\'")}', 1.05)" class="bg-white hover:bg-teal-100 border border-teal-200 rounded-2xl p-2.5 text-center btn-3d">
+                <div class="text-2xl mb-1">${v.emoji}</div>
+                <div class="font-black text-xs text-teal-900">${v.en}</div>
+                <div class="text-[10px] font-bold text-slate-500 mt-0.5">${v.def}</div>
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      ` : '';
+
+      box.innerHTML = `
+        <div class="bg-white rounded-3xl p-5 shadow-md border-2 border-emerald-200 space-y-4">
+          <div class="flex items-center justify-between flex-wrap gap-2">
+            <div>
+              <span class="bg-emerald-100 text-emerald-800 text-[11px] font-black px-2.5 py-0.5 rounded-full">SHORT STORY PARTS • KID-FRIENDLY LISTENING</span>
+              <h3 class="text-base sm:text-lg font-black text-slate-800 mt-1">📖 ${storyObj.title}</h3>
+              <p class="text-xs text-slate-500 font-bold">Listen to each short part (10–15s) and answer its question!</p>
+            </div>
+            <button onclick="toggleSlowAudio()" class="px-3 py-2 rounded-2xl ${slowSpeechMode ? 'bg-amber-500 text-white' : 'bg-slate-100 text-slate-700'} text-xs font-black">
+              🐢 ${slowSpeechMode ? 'Slow: ON' : 'Slow Speed'}
+            </button>
+          </div>
+
+          <!-- Compact Full-Story Controls -->
+          <div class="bg-gradient-to-r from-emerald-500 to-teal-600 rounded-2xl p-3.5 text-white flex items-center justify-between gap-2 flex-wrap shadow-sm">
+            <div class="flex items-center gap-2">
+              <span class="text-2xl">🎧</span>
+              <div class="text-xs font-black">Listen Part-by-Part Below (or Full Story)</div>
+            </div>
+            <div class="flex items-center gap-2">
+              <button onclick="triggerAudioPayload('${storyKey}')" class="px-3.5 py-2 rounded-xl bg-white text-emerald-800 font-black text-xs btn-3d">
+                ▶️ Play All
+              </button>
+              <button onclick="stopSpeech()" class="px-3 py-2 rounded-xl bg-emerald-800/70 hover:bg-emerald-900 text-white font-black text-xs">
+                ⏹️ Stop
+              </button>
+            </div>
+          </div>
+
+          ${extraCardsHtml}
+
+          <div class="pt-1 space-y-3">
+            <h4 class="text-sm font-black text-emerald-900">🎯 Step-by-Step Story Questions:</h4>
+            ${storyObj.questions.map((sq, idx) => {
+              const partIdx = Math.min(idx, chunks.length - 1);
+              const partDialogue = idx < 3 ? audioPayloads[`${storyKey}-part-${partIdx}`] : audioPayloads[storyKey];
+              const badgeLabel = idx < 3 ? `Part ${partIdx + 1} (~12s)` : 'Full Story';
+              return renderPureAudioQuestionCard(`${lessonId}-S`, idx, `[${badgeLabel}] ${sq.prompt}`, sq.options, sq.ans, partDialogue);
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderPureAudioQuestionCard(scope, idx, promptText, options, correctIdx, dialogueArr) {
+      const key = `${scope}-${idx}`;
+      if (dialogueArr) audioPayloads[key] = dialogueArr;
+      const cleanQuestionSpeech = promptText.replace(/[\u{1F300}-\u{1FAFF}]/gu, '').replace(/^\d+\.\s*/, '');
+      questionVoicePayloads[key] = cleanQuestionSpeech;
+
+      return `
+        <div class="bg-slate-50 rounded-2xl p-4 border border-slate-200 space-y-3">
+          <div class="flex items-start justify-between gap-2 flex-wrap">
+            <p class="text-xs sm:text-sm font-black text-slate-800 flex-1">${promptText}</p>
+            <div class="flex items-center gap-1.5 shrink-0">
+              ${dialogueArr ? `
+                <button onclick="triggerAudioPayload('${key}')" class="px-3.5 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-black btn-3d audio-pulse">
+                  🔊 Play Audio
+                </button>
+              ` : ''}
+              <button onclick="triggerQuestionVoice('${key}')" class="px-3 py-2 rounded-xl bg-indigo-100 hover:bg-indigo-200 text-indigo-800 text-xs font-black" title="Hear this question">
+                🎙️ Question
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 gap-2">
+            ${options.map((opt, oIdx) => `
+              <button id="aud-${key}-${oIdx}" onclick="submitPureAudioAnswer('${key}', ${oIdx}, ${correctIdx})" class="px-4 py-3 rounded-xl bg-white border-2 border-slate-200 hover:border-sky-400 text-left text-xs sm:text-sm font-extrabold text-slate-800 transition btn-3d">
+                ${opt}
+              </button>
+            `).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    window.triggerAudioPayload = function(key) {
+      if (audioPayloads[key]) playDialogueSequence(audioPayloads[key]);
+    };
+
+    window.triggerQuestionVoice = function(key) {
+      if (questionVoicePayloads[key]) speakLine(questionVoicePayloads[key], 1.05);
+    };
+
+    window.submitPureAudioAnswer = function(key, chosenIdx, correctIdx) {
+      if (answeredAudioKeys.has(key)) return;
+      answeredAudioKeys.add(key);
+
+      const chosenBtn = document.getElementById(`aud-${key}-${chosenIdx}`);
+      const rightBtn = document.getElementById(`aud-${key}-${correctIdx}`);
+
+      if (chosenIdx === correctIdx) {
+        chosenBtn.classList.add('border-emerald-500', 'bg-emerald-100', 'text-emerald-950');
+        playWinSound();
+        triggerConfetti();
+        const res = awardPoints(activeLessonId, 20);
+        showToast(`Great listening! +${res.earned} pts 🎧⭐`);
+      } else {
+        chosenBtn.classList.add('border-rose-500', 'bg-rose-100', 'text-rose-950');
+        rightBtn.classList.add('border-emerald-500', 'bg-emerald-100', 'text-emerald-950');
+        playWrongSound();
+        breakStreak();
+        showToast('Listen again! The green option was correct 💡');
+      }
+    };
+
+    // =========================================================================
+    // 10. COMPETITIVE LEADERBOARD RENDERER
+    // =========================================================================
+    function populateLeaderboardFilter() {
+      const sel = document.getElementById('lb-filter-select');
+      const optGrand = document.createElement('option');
+      optGrand.value = 'grand';
+      optGrand.textContent = '🗺️ Grand Book Challenge';
+      sel.appendChild(optGrand);
+
+      const optExtra = document.createElement('option');
+      optExtra.value = 'extra';
+      optExtra.textContent = '🎙️ Extra Daily English & 50s Story';
+      sel.appendChild(optExtra);
+
+      LESSONS.forEach(u => {
+        const opt = document.createElement('option');
+        opt.value = u.id;
+        opt.textContent = `📚 ${u.title}`;
+        sel.appendChild(opt);
+      });
+    }
+
+    window.renderLeaderboard = function() {
+      const filterVal = document.getElementById('lb-filter-select').value;
+      const merged = getMergedPlayers();
+
+      const ranked = merged.map(p => {
+        const sc = filterVal === 'total'
+          ? (p.totalScore || 0)
+          : ((p.unitScores && p.unitScores[filterVal]) || 0);
+        return { ...p, displayScore: sc };
+      }).sort((a, b) => b.displayScore - a.displayScore);
+
+      const rivalBox = document.getElementById('lb-rival-box');
+      const myRankIdx = ranked.findIndex(p => p.uid === playerState.uid);
+      if (myRankIdx === 0) {
+        rivalBox.innerHTML = `👑 Congrats! You are <strong>#1</strong> on this leaderboard! (${ranked[0].displayScore} pts)`;
+      } else if (myRankIdx > 0) {
+        const target = ranked[myRankIdx - 1];
+        const gap = target.displayScore - ranked[myRankIdx].displayScore + 1;
+        rivalBox.innerHTML = `🔥 Your Rank: <strong>#${myRankIdx + 1}</strong> — Only <strong>${gap} pts</strong> needed to beat <strong>${escapeHtml(target.name)}</strong>!`;
+      } else {
+        rivalBox.innerHTML = `🎯 Play any unit to climb the live class Leaderboard!`;
+      }
+
+      const podiumEl = document.getElementById('lb-podium');
+      const top3 = [ranked[1], ranked[0], ranked[2]];
+      const podiumMeta = [
+        { rank: 2, medal: '🥈', height: 'h-24', bg: 'bg-slate-100 border-slate-300' },
+        { rank: 1, medal: '🥇', height: 'h-32', bg: 'bg-amber-100 border-amber-400' },
+        { rank: 3, medal: '🥉', height: 'h-20', bg: 'bg-orange-100 border-orange-300' }
+      ];
+
+      podiumEl.innerHTML = top3.map((p, i) => {
+        const meta = podiumMeta[i];
+        if (!p) {
+          return `<div class="text-center opacity-40"><div class="text-2xl mb-1">${meta.medal}</div><div class="${meta.height} rounded-t-2xl border-2 border-dashed border-slate-300 flex items-center justify-center text-xs font-bold text-slate-400">Open</div></div>`;
+        }
+        return `
+          <div class="text-center">
+            <div class="text-3xl mb-0.5">${p.avatar || '🦁'}</div>
+            <div class="text-xs font-black text-slate-800 truncate px-1">${escapeHtml(p.name)}</div>
+            <div class="text-[11px] font-black text-amber-700 mb-1">${p.displayScore} ⭐</div>
+            <div class="${meta.height} ${meta.bg} border-t-4 rounded-t-2xl flex flex-col items-center justify-center shadow-sm">
+              <span class="text-2xl">${meta.medal}</span>
+              <span class="text-xs font-black text-slate-700">#${meta.rank}</span>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      const listEl = document.getElementById('lb-list');
+      if (ranked.length === 0) {
+        listEl.innerHTML = `<div class="text-center py-6 text-xs text-slate-400 font-bold">No scores recorded yet. Be the first!</div>`;
+        return;
+      }
+
+      listEl.innerHTML = ranked.map((p, idx) => {
+        const isMe = p.uid === playerState.uid;
+        return `
+          <div class="flex items-center justify-between p-3 rounded-2xl border ${isMe ? 'bg-blue-50 border-blue-400 ring-2 ring-blue-200' : 'bg-slate-50/70 border-slate-100'}">
+            <div class="flex items-center gap-2.5">
+              <span class="w-7 h-7 rounded-full ${idx < 3 ? 'bg-amber-400 text-white' : 'bg-slate-200 text-slate-700'} font-black text-xs flex items-center justify-center shrink-0">
+                ${idx + 1}
+              </span>
+              <span class="text-2xl">${p.avatar || '🦁'}</span>
+              <div>
+                <div class="text-xs sm:text-sm font-black text-slate-800 flex items-center gap-1.5">
+                  <span>${escapeHtml(p.name)}</span>
+                  ${isMe ? '<span class="text-[10px] bg-blue-600 text-white px-2 py-0.5 rounded-full">YOU</span>' : ''}
+                </div>
+                ${p.className ? `<div class="text-[10px] text-slate-400 font-bold">${escapeHtml(p.className)}</div>` : ''}
+              </div>
+            </div>
+            <div class="bg-amber-100 text-amber-950 px-3 py-1.5 rounded-xl font-black text-xs sm:text-sm shrink-0">
+              ${p.displayScore} ⭐
+            </div>
+          </div>
+        `;
+      }).join('');
+    };
+
+    // =========================================================================
+    // 11. PROFILE MODAL & STARTUP
+    // =========================================================================
+    document.querySelectorAll('.avatar-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.avatar-btn').forEach(b => b.className = 'avatar-btn text-2xl p-2 rounded-2xl bg-slate-100');
+        btn.className = 'avatar-btn text-2xl p-2 rounded-2xl bg-amber-100 ring-2 ring-amber-500';
+        playerState.avatar = btn.dataset.avatar;
+      });
+    });
+
+    const initialUnitFromUrl = resolveInitialUrlParam();
+    if (initialUnitFromUrl) {
+      const uObj = LESSONS.find(l => l.id === initialUnitFromUrl);
+      const label = initialUnitFromUrl === 'grand' ? 'Grand Book Challenge' : initialUnitFromUrl === 'extra' ? 'Extra Daily English & Story' : (uObj?.title || '');
+      document.getElementById('welcome-target-hint').textContent = `Direct link opened for "${label}"! Enter your name to start:`;
+    }
+
+    document.getElementById('start-game-btn').addEventListener('click', () => {
+      const nameVal = document.getElementById('player-name-input').value.trim();
+      if (!nameVal) {
+        showToast('Please enter your name first 😊');
+        return;
+      }
+      playerState.name = nameVal;
+      playerState.className = document.getElementById('player-class-input').value.trim();
+
+      document.getElementById('header-name').textContent = playerState.name;
+      document.getElementById('header-avatar').textContent = playerState.avatar;
+      document.getElementById('welcome-modal').classList.add('hidden');
+
+      playWinSound();
+      syncScoreToCloud();
+      updateRankHUD();
+
+      if (initialUnitFromUrl) {
+        openLesson(initialUnitFromUrl);
+      } else {
+        goHome();
+      }
+    });
+
+    document.getElementById('edit-profile-btn').addEventListener('click', () => {
+      document.getElementById('player-name-input').value = playerState.name;
+      document.getElementById('player-class-input').value = playerState.className;
+      document.getElementById('welcome-modal').classList.remove('hidden');
+    });
+
+    window.addEventListener('DOMContentLoaded', () => {
+      renderLessonsGrid();
+      populateLeaderboardFilter();
+      initFirebase();
+    });
+  </script>
+</body>
+</html>
